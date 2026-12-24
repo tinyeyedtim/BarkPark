@@ -2,6 +2,10 @@
 
 A quick arcade skateboarding game starring two very good dogs. Runs in any modern browser on a computer or phone.
 
+**Play now: https://tinyeyedtim.github.io/BarkPark/**
+
+On a phone, turn it sideways.
+
 ## Play on this computer and your phone
 1. Double-click `PLAY.bat` (needs Python). The game opens in your browser.
 2. On a phone on the same Wi-Fi, type the "On your phone" address from the black window.
@@ -17,6 +21,8 @@ A quick arcade skateboarding game starring two very good dogs. Runs in any moder
 | Grind | I near a rail | Y / Triangle near a rail | Tap right side near a rail |
 | Manual | Up, down quickly | Up, down quickly | Left thumb up, down quickly |
 | Pause | Esc | Start | Pause button |
+
+On a phone you can also hold, then flick off the screen, to ollie and do a trick in one move.
 
 Hold left or right in the air to spin. Hold down to brake. Hold up as you leave a steep ramp to clear the top.
 

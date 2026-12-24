@@ -21,7 +21,9 @@ const sun = new T.DirectionalLight('#fff', Math.PI); sun.position.set(-26, 44, 3
 let level = params.has('q') ? +params.get('q') : coarse ? 1 : 0; const lock = params.has('q'), views = {}; let fx, frames = 0, frameSum = 0;
 function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, CFG.quality.levels[level].ratio)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', size);
 function setLevel(n) { level = Math.min(CFG.quality.levels.length - 1, Math.max(0, n)); size(); for (const k in views) views[k].outline(CFG.quality.levels[level].outline); }
-function watchSpeed(ms) { if (lock || ms > 250) return; frames++; frameSum += ms; if (frameSum < CFG.quality.checkEvery * 1000) return; const avg = frameSum / frames; frames = frameSum = 0; stats.ms = avg; if (avg > CFG.quality.goodMs && level < CFG.quality.levels.length - 1) setLevel(level + 1); }
+let drop = null; function watchSpeed(ms) { if (lock || ms > 250) return; frames++; frameSum += ms; if (frameSum < CFG.quality.checkEvery * 1000) return; const avg = frameSum / frames; frames = frameSum = 0; stats.ms = avg; if (avg <= CFG.quality.goodMs) { drop = null; return; } drop ||= { level, ms: avg };
+  if (level - drop.level >= 2 && avg > drop.ms * .93) { setLevel(drop.level); frameSum = -1e9; return; }   // lowering quality did not help (a phone in low power mode runs at 30): put the good picture back and stop trying
+  if (level < CFG.quality.levels.length - 1) setLevel(level + 1); }
 const stats = { ms: 0 };
 
 /* ---------- the run ---------- */
@@ -44,7 +46,7 @@ let ini = [0, 0, 0], col = 0; function startInitials() { const p = String(Prefs.
 function drawIni() { $$('#initials .cols div').forEach((d, i) => { d.classList.toggle('sel', i === col); d.querySelector('b').textContent = String.fromCharCode(65 + ini[i]); }); }
 $('initials').querySelector('.cols').innerHTML = [0, 1, 2].map(i => `<div><button data-i="${i}" data-d="1" tabindex="-1" aria-label="Next letter">↑</button><b>A</b><button data-i="${i}" data-d="-1" tabindex="-1" aria-label="Previous letter">↓</button></div>`).join('');
 $('initials').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { col = +b.dataset.i; ini[col] = (ini[col] + +b.dataset.d + 26) % 26; drawIni(); Sound.ui(); } });
-const typing = () => screenNow === 'results' && !$('initials').hidden;
+const typing = input.typing = () => screenNow === 'results' && !$('initials').hidden;
 async function save() { const name = ini.map(i => String.fromCharCode(65 + i)).join(''); Prefs.set({ name }); const r = await Scores.add({ name, score: combo.score, dog: DOGS[dogKey].name, rank: rankFor(combo.score) }); lastPlace = r.place; show('scores'); }
 
 /* ---------- screens ---------- */
@@ -60,7 +62,8 @@ function pick(k) { dogKey = k; Prefs.set({ dog: k }); $$('.dog').forEach(b => b.
 $$('.dog').forEach(b => { const d = DOGS[b.dataset.dog]; b.querySelector('small').textContent = d.line; b.querySelector('.stats').innerHTML = Object.entries(d.stats).map(([n, v]) => `${n}<i style="--v:${v * 20}%"></i>`).join(''); });
 function pause(auto) { if (state === 'play') { state = 'paused'; Sound.duck(true); Sound.drive(0, 'none'); show('pause'); } else if (!auto && state === 'paused') screenNow === 'help' ? show('pause') : resume(); }
 function resume() { state = 'play'; show(''); resetInput(); Sound.duck(false); last = performance.now(); }
-input.onPause = pause; $('pauseBtn').addEventListener('click', () => pause());
+input.onPause = pause; $('pauseBtn').addEventListener('pointerdown', () => pause()); $('pauseBtn').addEventListener('click', e => { if (!e.detail) pause(true); });   // pointerdown: iPhones send no click while the other thumb is down
+matchMedia('(orientation: portrait) and (pointer: coarse)').addEventListener?.('change', e => { if (e.matches) pause(true); });
 const acts = { run: () => begin(false), free: () => begin(true), resume, restart: () => begin(free), again: () => begin(free), quit: () => { Sound.duck(false); show('title'); }, back: () => show(backTo), save, music: () => { Sound.set('music', !Sound.on.music); Prefs.set({ music: Sound.on.music }); labels(); }, sound: () => { Sound.set('sound', !Sound.on.sound); Prefs.set({ sound: Sound.on.sound }); labels(); } };
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.dog) { pick(b.dataset.dog); Sound.bark(1, dogKey === 'jax' ? 1.25 : .8); return; } if (b.dataset.go || b.dataset.act) Sound.ui(); if (b.dataset.go) { if (b.dataset.go === 'title' && state === 'over') Sound.duck(false); show(b.dataset.go); } else if (b.dataset.act) acts[b.dataset.act](); });
 input.onNav = (d, ch) => { if (!screenNow) return; if (typing()) { if (d === 'letter') { ini[col] = ch.charCodeAt(0) - 65; col = Math.min(2, col + 1); } else if (d === 'left' || d === 'right') col = (col + (d === 'left' ? 2 : 1)) % 3; else if (d === 'up' || d === 'down') ini[col] = (ini[col] + (d === 'up' ? 1 : 25)) % 26; else if (d === 'ok') return save(); drawIni(); return; }

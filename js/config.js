@@ -11,6 +11,7 @@ export const CFG = {
   tricks: { flipTime: .42, finishAt: .6, buffer: .28 },
   grind: { snap: 1.25, snapTouch: 1.9, below: 1.0, above: 1.5, minSpeed: 7, buffer: .3, exitHop: 2.4, drift: 1.0, control: 4.6, grow: .16 },
   manual: { drift: .85, control: 4.4, grow: .14, window: .32, touchHelp: .75 },
+  touch: { radius: 50, dead: .12, full: .9, flick: 26, flickMs: 130 },   // stick size, dead middle, where full steering starts, flick distance (screen points) and time
   bail: { time: 1.05, wallSpeed: 13 },
   wallDepth: .28, stepUp: .14, ledgeForgive: .5,
 
