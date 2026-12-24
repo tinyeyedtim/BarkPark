@@ -1,0 +1,29 @@
+// Every tuning number lives here. Distances are metres, speeds metres per second, angles degrees.
+export const CFG = {
+  step: 1 / 120,            // fixed physics step
+  gravity: 23,
+  slopeGravity: .55,        // how much hills slow you down / speed you up (1 = realistic)
+
+  speed: { cruise: 11.5, pushAccel: 9, fastBoost: 1.18, brakeTo: 3.5, brakeForce: 14, drag: .35, max: 21, afterBail: 6 },
+  turn: { rate: 135, brakeRate: 200, lean: 24 },
+  pop: { min: 5.6, max: 9.4, chargeTime: .55, vertShare: .5, coyote: .14 },
+  air: { spin: 400, spinDelay: .11, alignRate: 260, launchSpeed: 2.2, vertAngle: 65, maxLandAngle: 62 },
+  tricks: { flipTime: .42, finishAt: .6, buffer: .28 },
+  grind: { snap: 1.25, snapTouch: 1.9, below: 1.0, above: 1.5, minSpeed: 7, buffer: .3, exitHop: 2.4, drift: 1.0, control: 4.6, grow: .16 },
+  manual: { drift: .85, control: 4.4, grow: .14, window: .32, touchHelp: .75 },
+  bail: { time: 1.05, wallSpeed: 13 },
+  wallDepth: .28, stepUp: .14, ledgeForgive: .5,
+
+  score: { kickflip: 100, heelflip: 100, shuvit: 90, spin180: 100, vertAir: 150, grab: 60, grabPerSec: 260, grindStart: 100, grindPerSec: 320, manualStart: 50, manualPerSec: 190,
+           repeat: [1, .75, .5, .35, .25], comboGrace: .42, letter: 750, allLetters: 7500 },
+  run: { seconds: 120 },
+  ranks: [[90000, 'Best in Show'], [25000, 'Very Good Boy'], [0, 'Good Boy']],
+
+  camera: { fov: 64, dist: 4.5, height: 2.05, look: .9, follow: 3.6, airFollow: 1.5 },
+  quality: { goodMs: 18.5, checkEvery: 1.6, levels: [ { ratio: 2, outline: true }, { ratio: 1.5, outline: true }, { ratio: 1.15, outline: true }, { ratio: .85, outline: false }, { ratio: .65, outline: false } ] }
+};
+
+export const DOGS = {
+  jax:   { name: 'Jax',   file: 'assets/jax.glb',   scale: 1.62, speed: 1,    spin: 1.28, flip: 1.25, balance: 1,   color: '#19a7ff', color2: '#ffd23e', line: 'Frisbee champion of the world', stats: { Speed: 3, Spin: 5, Balance: 3 } },
+  judge: { name: 'Judge', file: 'assets/judge.glb', scale: 1.82, speed: 1.13, spin: 1,    flip: 1,    balance: .68, color: '#ff3b5c', color2: '#c6ff3d', line: 'Home run hitter, very smooth', stats: { Speed: 5, Spin: 3, Balance: 5 } }
+};

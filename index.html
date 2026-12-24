@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d1830"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Jax and Judge hit the skatepark. A quick arcade skateboarding game for computer and phone.">
+<title>Jax &amp; Judge: Bark Park</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23ff4f9a' stroke='%231d1830' stroke-width='2'><ellipse cx='16' cy='21' rx='8' ry='6.500'/><circle cx='6' cy='13' r='3'/><circle cx='12' cy='7' r='3'/><circle cx='20' cy='7' r='3'/><circle cx='26' cy='13' r='3'/></g></svg>">
+<link rel="preload" href="fonts/bowlby.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="touch"><div id="stick"><i id="knob"></i></div><div id="ring"></div></div>
+
+<div id="hud" hidden>
+  <div id="score"><b>0</b><span id="who"></span></div>
+  <div id="clock">2:00</div>
+  <div id="bark"><i>B</i><i>A</i><i>R</i><i>K</i></div>
+  <button id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
+  <div id="pop"></div>
+  <div id="balance" hidden><i></i></div>
+  <div id="combo"><div id="names"></div><div id="total"></div></div>
+  <div id="tips"></div>
+</div>
+
+<section id="title" class="screen" hidden><div class="logo"><h1><span>Jax</span><em>&amp;</em><span>Judge</span></h1><h2>Bark Park</h2></div><div class="row"><button data-go="select" data-first>Skate!</button><button data-go="scores" class="b2">High scores</button><button data-go="help" class="b3">Controls</button></div></section>
+<section id="select" class="screen low" hidden><h2 class="tag">Pick your pup</h2><div class="pick"><button class="dog" data-dog="jax" data-first><b>Jax</b><small></small><div class="stats"></div></button><button class="dog" data-dog="judge"><b>Judge</b><small></small><div class="stats"></div></button></div><div class="row"><button data-act="run">2-minute run</button><button data-act="free" class="b2">Free skate</button><button data-go="title" class="b3">Back</button></div></section>
+<section id="help" class="screen" hidden><div class="card scroll"><h2 class="tag">Controls</h2><div id="moves"></div><p>Hold ollie longer to pop higher. Hold left or right in the air to spin. Hold up as you leave a ramp to clear the top. Manuals and grinds keep a combo going; land and roll away to bank it.</p></div><div class="row"><button data-act="back" data-first>Got it</button></div></section>
+<section id="pause" class="screen" hidden><div class="card"><h2 class="tag">Paused</h2><div class="col"><button data-act="resume" data-first>Keep skating</button><button data-act="restart" class="b2">Restart</button><button data-go="help" class="b3">Controls</button><button data-act="music" class="b4">Music: on</button><button data-act="sound" class="b4">Sounds: on</button><button data-act="quit" class="b3">Quit</button></div></div></section>
+<section id="results" class="screen" hidden><div class="card"><h2 class="tag" id="rank"></h2><div id="final"></div><p id="detail"></p><div id="initials" hidden><p>New high score! Your initials:</p><div class="cols"></div></div><div class="row"><button id="save" data-act="save">Save</button><button data-act="restart" class="again">Skate again</button><button data-go="title" class="b3 again">Menu</button></div></div></section>
+<section id="scores" class="screen" hidden><div class="card scroll"><h2 class="tag">Top dogs</h2><ol id="list"></ol><p id="nosave" hidden>This browser isn't letting the game save, so scores last until you close the page.</p></div><div class="row"><button data-act="again" class="b2">Skate again</button><button data-go="title" data-first>Menu</button></div></section>
+<div id="rotate"><div><i></i><p>Turn your phone sideways</p></div></div>
+<div id="load"><p>Shaking the spray cans…</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
