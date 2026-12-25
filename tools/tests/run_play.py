@@ -1,5 +1,5 @@
 """Plays the real game in Chrome with real key presses, touches and a pretend controller.
-   python run_play.py keyboard|touch|iphone|pad|flow|private|speed|slowphone [url] [folder for screenshots]"""
+   python run_play.py keyboard|touch|iphone|pad|flow|private|speed|slowphone|parks [url] [folder for screenshots] [city|bowl|pipe]"""
 import sys, json, time
 from playwright.sync_api import sync_playwright
 what = sys.argv[1]; url = sys.argv[2] if len(sys.argv) > 2 else 'http://localhost:8080/'; out = sys.argv[3] if len(sys.argv) > 3 else None
@@ -12,7 +12,7 @@ with sync_playwright() as p:
     if what == 'private': ctx.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})")
     if what == 'pad': ctx.add_init_script("window.PAD={id:'DualSense Wireless Controller (Vendor: 054c)',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[window.PAD]")
     pg = ctx.new_page(); pg.set_default_timeout(8000); pg.on('console', lambda m: m.type in ('error', 'warning') and err.append(m.text[:300])); pg.on('pageerror', lambda e: err.append('ERROR ' + str(e)[:300]))
-    pg.goto(url + ('' if what in ('speed', 'slowphone') else '?q=2')); pg.wait_for_function('!!window.SKATE', timeout=15000); pg.wait_for_timeout(500)
+    park = sys.argv[4] if len(sys.argv) > 4 else ''; pg.goto(url + ('?' if what in ('speed', 'slowphone') else '?q=2&') + ('park=' + park if park else '')); pg.wait_for_function('!!window.SKATE', timeout=15000); pg.wait_for_timeout(500)
     ev = pg.evaluate; log = lambda: ev('L'); mode = lambda: ev('SKATE.sk.mode'); shot = lambda n: out and pg.screenshot(path=f'{out}/{what}_{n}.png')
     until = lambda js, ms=4000: pg.wait_for_function(js, timeout=ms, polling='raf')
     place = lambda *a: ev(PLACE, list(a))
@@ -82,6 +82,19 @@ with sync_playwright() as p:
         place(9, 17, 0, -1, 9); btn(0, True); pg.wait_for_timeout(450); btn(0, False); until("SKATE.sk.mode==='air'"); axe(0, -1); pg.wait_for_timeout(20); btn(2, True); pg.wait_for_timeout(60); btn(2, False); axe(0, 0); pg.wait_for_timeout(1500); ok('kickflip', 'Kickflip' in log() and 'bail' not in log(), log())
         for i, v, n in ((2, 1, 'Heelflip'), (3, 1, 'Shuvit'), (2, -1, 'Kickflip')): place(9, 17, 0, -1, 9); btn(0, True); pg.wait_for_timeout(450); btn(0, False); until("SKATE.sk.mode==='air'"); axe(i, v); pg.wait_for_timeout(70); axe(i, 0); pg.wait_for_timeout(1500); ok(f'right stick {n}', n in log() and 'bail' not in log(), log())
         place(.5, 17.4, 0, -1, 9); pg.wait_for_timeout(230); tap(3); pg.wait_for_timeout(100); ok('grind', 'grind' in log(), log()); tap(9); ok('Start pauses', ev('SKATE.state') == 'paused')
+    if what == 'parks':
+        pg.click('text=Skate!'); names = []
+        for t, k in (('Big Dog Bowl', 'bowl'), ('50-Foot Pipe', 'pipe'), ('City Park', 'city'), ('Big Dog Bowl', 'bowl')): t0 = time.time(); pg.click('#select .parks >> text=' + t); pg.wait_for_timeout(60); names.append((ev('SKATE.park'), round(time.time() - t0, 2))); assert names[-1][0] == k
+        ok('park buttons switch parks', True, names); mem = []
+        for i in range(6): ev("SKATE.openPark('pipe')"); ev("SKATE.openPark('bowl')"); pg.wait_for_timeout(80); mem.append(ev('SKATE.renderer.info.memory.geometries+SKATE.renderer.info.memory.textures'))
+        ok('switching does not pile up memory', mem[-1] <= mem[0], mem)
+        SIM = '''async([x,z,dx,dz,v,sec,pop,up])=>{const {LETTERS}=await import('./js/park.js'),{sk,cfg}=SKATE,I={x:0,y:up?1:0,events:[]};sk.reset({x,z,dx,dz});sk.vel.copy(sk.f).multiplyScalar(v);let top=0,p=0,got=new Set();for(let t=0;t<sec;t+=cfg.step){if(pop&&!p&&sk.mode==='ground'&&sk.n.y<.3&&sk.vel.y>2){p=1;sk.charge=.6;I.events.push({type:'ollie'})}sk.step(cfg.step,I);top=Math.max(top,sk.pos.y);for(const l of LETTERS)if(Math.hypot(sk.pos.x-l[1],sk.pos.z-l[3])<1.7&&Math.abs(sk.pos.y+.5-l[2])<1.6)got.add(l[0])}return {top:+top.toFixed(1),y:+sk.pos.y.toFixed(1),got:[...got].join('')}}'''
+        outs = [ev(SIM, a) for a in ([22, 9.4, .82, .57, 11, 1.7, 0, 0], [-20.5, -9, -.82, -.57, 11, 1.7, 0, 0], [11, -16.6, .96, -.26, 11, 1.7, 0, 0], [-12, 14.5, -.97, .24, 11, 1.7, 0, 0])]; ok('all four bowl ramps lead out to the deck', all(o['y'] > 3.2 for o in outs), outs)
+        for k, runs in (('bowl', {'B': [-17, -5, -1, 0], 'A': [6, -13, -.15, -1], 'R': [18.5, 5, .55, -.84], 'K': [-8, 12, .15, 1]}), ('pipe', {'B': [0, -4.4, -1, 0], 'A': [0, -1.6, 1, 0], 'R': [0, 1.6, -1, 0], 'K': [0, 4.4, 1, 0]})):
+            ev("k=>SKATE.openPark(k)", k); res = {l: [ev(SIM, a + [11.5, 1.8, p, 0]) for p in (0, 1)] for l, a in runs.items()}; ok(f'every letter can be reached in {k}', all(any(l in r['got'] for r in rs) for l, rs in res.items()), {l: [r['got'] + ':' + str(r['top']) for r in rs] for l, rs in res.items()})
+        ev("SKATE.openPark('pipe')"); pg.click('text=2-minute run'); pg.wait_for_timeout(200); ev("SKATE.combo.score=30000;SKATE.left=.1"); until("SKATE.state==='over'"); pg.wait_for_timeout(200)
+        for ch in 'WOW': pg.keyboard.press('Key' + ch)
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(200); a = pg.inner_text('#list'); shot('scores'); pg.click('#scores .parks >> text=City Park'); pg.wait_for_timeout(100); c = pg.inner_text('#list'); ok('each park has its own scores', 'WOW' in a and 'WOW' not in c); pg.click('#scores [data-go=title]'); pg.reload(); pg.wait_for_function('!!window.SKATE'); ok('remembers scores board after leaving', ev("JSON.parse(localStorage.getItem('jax-judge-skate-scores-v1-pipe'))[0].name") == 'WOW')
     if what in ('flow', 'private'):
         start(False); ev("SKATE.left=1.2"); place(9, 17, 0, -1, 9); ev("SKATE.combo.score=25000"); pg.wait_for_timeout(500); pg.keyboard.down('Space'); pg.wait_for_timeout(480); pg.keyboard.up('Space'); until("SKATE.sk.mode==='air'"); pg.keyboard.down('KeyA'); pg.keyboard.press('KeyJ'); pg.keyboard.up('KeyA'); until('SKATE.left===0', 3000); s1 = ev('SKATE.state'); until("SKATE.state==='over'", 6000); pg.wait_for_timeout(300)
         ok('combo in progress still counted after time ran out', s1 == 'play' and ev('SKATE.combo.score') > 25000, ev('SKATE.combo.score')); ok('rank', 'Very Good Boy' in pg.inner_text('#rank')); shot('results'); 

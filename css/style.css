@@ -42,6 +42,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 button{font:clamp(15px,3.6vh,23px)/1.1 Bowlby,Impact,sans-serif;color:var(--ink);background:var(--yel);border:4px solid var(--ink);border-radius:16px 11px 18px 9px/11px 17px 10px 16px;padding:.62em 1.05em;min-height:46px;box-shadow:4px 5px 0 var(--ink);cursor:pointer;touch-action:manipulation}
 button.b2{background:var(--teal)}button.b3{background:var(--pink)}button.b4{background:var(--cream)}
 button:focus{outline:none}button:focus-visible,button.sel{outline:4px solid var(--cream);outline-offset:3px}button:active{transform:translate(3px,4px);box-shadow:1px 1px 0 var(--ink)}
+.parks{margin-top:clamp(5px,1.4vh,12px);display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.parks button{background:var(--cream);font-size:clamp(13px,2.9vh,19px);padding:.45em .9em}.parks button.on{background:var(--org);transform:rotate(-1.5deg)}
 .pick{display:flex;justify-content:space-between;width:min(1000px,96%);gap:20px;margin-top:auto}
 .dog{width:min(290px,33vw);text-align:left;background:#fff6e6}.dog b{font-size:1.45em;font-weight:400;display:block}.dog[data-dog=jax] b{color:#0b78d0}.dog[data-dog=judge] b{color:#d81f45}.dog small{font:1em/1.15 Sedgwick;display:block;margin:.1em 0 .35em}.dog.on{background:var(--yel);transform:rotate(-1.5deg) scale(1.04)}
 .stats{font-size:.66em;display:grid;grid-template-columns:auto 1fr;gap:3px 9px;align-items:center}.stats i{height:10px;border-radius:5px;border:2px solid var(--ink);background:linear-gradient(90deg,var(--pink) var(--v),#0000 var(--v))}
@@ -55,5 +56,5 @@ button:focus{outline:none}button:focus-visible,button.sel{outline:4px solid var(
 #load,#rotate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--ink);font:clamp(24px,6vh,40px) Sedgwick;color:var(--yel);z-index:9;transition:opacity .4s}#load.gone{opacity:0;pointer-events:none}
 #rotate{display:none;z-index:10}#rotate i{display:block;width:62px;height:108px;border:7px solid var(--cream);border-radius:14px;margin:0 auto 26px;animation:turn 2s infinite}@keyframes turn{0%,20%{transform:none}55%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
-@media (max-height:430px){.screen{gap:7px}.card{padding:10px 18px;gap:7px}.dog{padding:.4em .8em}button{min-height:44px;padding:.4em .9em}#tips{top:calc(58px + var(--t))}}
+@media (max-height:430px){#select .tag{font-size:23px;line-height:1.05}.parks button{min-height:36px;padding:.3em .8em}.screen{gap:7px}.card{padding:10px 18px;gap:7px}.dog{padding:.4em .8em}button{min-height:44px;padding:.4em .9em}#tips{top:calc(58px + var(--t))}}
 @media (prefers-reduced-motion:reduce){#clock.low,#pop.go,#combo.lost #total{animation-duration:.01s}#pop.go{animation:none;opacity:1}}

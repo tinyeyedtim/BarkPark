@@ -1,6 +1,8 @@
-// The skatepark: one list of pieces gives both the riding surface (height at any x,z) and the drawn shapes.
+// The skateparks: one list of pieces gives both the riding surface (height at any x,z) and the drawn shapes.
 import * as T from '../lib/three.min.js';
-export const X = 33, Z = 24;                      // half size of the park
+export let X = 33, Z = 24, LETTERS = [], SPAWN = {}, MENU = {}, parkId = '';   // half size of the park, letter spots, start, where the dogs wait in the menus
+let rim = 7, LOOK = {};
+export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: '50-Foot Pipe' };
 export const C = { floor: '#efc2a4', cream: '#f6ead2', slate: '#7f9db4', slate2: '#5d7a99', wood: '#d9a877', wood2: '#c98f63', peach: '#f59a73', plum: '#7b5f7d', orange: '#ff8a2b', pink: '#ff4f9a', teal: '#27c4b6', yellow: '#ffd23e', brick: '#b8553f', ink: '#1d1830', white: '#fff6e6', steel: '#8fa3b5', leaf: '#e59a35' };
 
 /* ---------- profile parts ---------- */
@@ -99,11 +101,39 @@ const bowl = { h(x, z, o) { if (x > BOWL.x1 || z > BOWL.z1) return false; o.h = 
     G.poly([[BOWL.x0, BOWL.z0], [BOWL.x1, BOWL.z0], [BOWL.x1, BOWL.z1], [BOWL.x0, BOWL.z1]], [rings[0]], BOWL.y, C.cream, 0);
     G.rect([BOWL.x0, 0, BOWL.z1], [30, 0, 0], [0, BOWL.y, 0], [0, 0, 1], C.peach, 0); G.rect([BOWL.x1, 0, BOWL.z0], [0, 0, 19], [0, BOWL.y, 0], [1, 0, 0], C.peach, 0); } };
 
-/* ---------- build the layout (numbers match the list we agreed) ---------- */
+/* ----- a park-sized concrete bowl: round pods and channels melted together, with ramps out to the deck ----- */
+const seg = (x, z, s) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1]; if (!dx && !dz) return { t: 0, d: Math.hypot(x - s.a[0], z - s.a[1]) }; const t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz || 1), u = Math.min(1, Math.max(0, t)); return { t, d: Math.hypot(x - s.a[0] - dx * u, z - s.a[1] - dz * u) }; };
+const ss = T.MathUtils.smoothstep;
+class Pool {
+  constructor(o) { Object.assign(this, o); features.push(this); const pts = this.pts = []; let [x, z] = o.from; const n = {}; for (let i = 0; i < 80; i++) { this.g(x, z, n); const d = this.sd(x, z) * .8; x -= n.x * d; z -= n.z * d; }
+    const x0 = x, z0 = z, st = .4; for (let i = 0; i < 2000; i++) { pts.push([x, z]); this.g(x, z, n); x += -n.z * st; z += n.x * st; for (let k = 0; k < 3; k++) { this.g(x, z, n); const d = this.sd(x, z) * .8; x -= n.x * d; z -= n.z * d; } if (i > 8 && Math.hypot(x - x0, z - z0) < st * .8) break; } }   // walk round the lip once
+  sd(x, z) { let m = 1e9; for (const s of this.shapes) { const d = seg(x, z, s).d - s.r, h = Math.max(this.k - Math.abs(m - d), 0) / this.k; m = Math.min(m, d) - h * h * this.k * .25; } return m; }
+  g(x, z, n) { const e = .01, a = this.sd(x + e, z) - this.sd(x - e, z), b = this.sd(x, z + e) - this.sd(x, z - e), l = Math.hypot(a, b) || 1; n.x = a / l; n.z = b / l; return n; }
+  depth(x, z) { let D = this.deep(x, z); for (const s of this.shapes) if (s.out) { const q = seg(x, z, s); if (q.t > 0) D *= 1 - ss(q.t, .25, 1) * (1 - ss(q.d, s.r + 1, s.r + 4)); } return D; }
+  y(x, z) { const d = -this.sd(x, z); if (d <= 0) return this.Y; const q = 1 - Math.min(1, d / this.w), S = .8, m2 = 1 - (1 - S) ** 2; let y = this.Y - this.depth(x, z) * (1 - (1 - Math.sqrt(1 - q * q * m2)) / S); for (const b of this.bumps) y += b.h * (1 - ss(Math.hypot(x - b.x, z - b.z), b.r0, b.r1)); return y; }
+  h(x, z, o) { o.h = this.y(x, z); o.kind = 0; if (this.sd(x, z) < 0) { const e = .004; o.gx = (this.y(x + e, z) - this.y(x - e, z)) / (2 * e); o.gz = (this.y(x, z + e) - this.y(x, z - e)) / (2 * e); } else o.gx = o.gz = 0; return true; }
+  copings() { const N = this.pts.length, ok = this.pts.map(p => this.depth(p[0], p[1]) > 1.1), s = ok.findIndex((v, i) => v && !ok[(i + N - 1) % N]); let run = []; for (let i = 0; i <= N; i++) { const k = (s + i) % N; if (ok[k] && i < N) run.push([this.pts[k][0], this.Y, this.pts[k][1]]); else { if (run.length > 6) rail('coping', run); run = []; } } }
+  inward(p, dist) { let x = p[0], z = p[1], last = 0; const n = {}, st = .05; for (let k = 0; k < dist / st - .01; k++) { this.g(x, z, n); const a = x - n.x * st, b = z - n.z * st, d = this.sd(a, b); if (d > last) break; x = a; z = b; last = d; } return [x, z]; }   // stops at the middle of narrow channels
+  near(x, z) { let b = 0, bd = 1e9; this.pts.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; b = i; } }); return b; }
+  spot(i, along, down) { // a place on the wall: metres along the lip from point i, metres down the curve
+    const N = this.pts.length, f = i + along / .4, a = Math.floor(f), t = f - a, p = this.pts[(a % N + N) % N], q = this.pts[((a + 1) % N + N) % N], o = {}, n = {}; let x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, y = this.Y, done = 0, st = .03;
+    for (let k = 0; k < 200 && done < down; k++) { this.g(x, z, n); x -= n.x * st; z -= n.z * st; const v = this.y(x, z); done += Math.hypot(st, v - y); y = v; } this.h(x, z, o); const l = Math.hypot(o.gx, 1, o.gz); return { p: [x - o.gx / l * .02, o.h + .02 / l, z - o.gz / l * .02], n: [-o.gx / l, 1 / l, -o.gz / l] }; }
+  mesh(G) { const N = this.pts.length, R = 14, off = k => this.w * (k / R) ** 1.5, rings = Array.from({ length: R + 1 }, () => []), nn = {}; for (const p of this.pts) { let q = p, d = 0, stop = false; rings[0].push(p); for (let k = 1; k <= R; k++) { const n = Math.max(1, Math.round((off(k) - off(k - 1)) / .12)), st = (off(k) - off(k - 1)) / n; for (let i = 0; i < n && !stop; i++) { this.g(q[0], q[1], nn); const a = [q[0] - nn.x * st, q[1] - nn.z * st], e = this.sd(a[0], a[1]); if (e > d) stop = true; else { q = a; d = e; } } rings[k].push(q); } } const o = {}, at = (k, j) => { const p = rings[k][j % N], a = k ? p : this.inward(p, .012); this.h(a[0], a[1], o); const l = Math.hypot(o.gx, 1, o.gz); return { p: [p[0], k ? o.h : this.Y, p[1]], n: [-o.gx / l, 1 / l, -o.gz / l], u: j * .4, v: k * .35 }; };
+    const band = (k0, k1, col) => G.grid(k1 - k0, N, (a, b) => at(k0 + Math.round(a * (k1 - k0)), Math.round(b * N)), col, 0); band(0, 1, C.teal); band(1, R, C.slate);
+    const s = .55, seen = new Map(), q = (x, z) => { const key = Math.round(x * 1000) * 1e6 + Math.round(z * 1000); let v = seen.get(key); if (!v) { this.h(x, z, o); const l = Math.hypot(o.gx, 1, o.gz); v = { p: [x, o.h - .012, z], n: [-o.gx / l, 1 / l, -o.gz / l], u: x, v: z }; seen.set(key, v); } return { ...v, p: [...v.p] }; };
+    for (let x = -X; x < X; x += s) for (let z = -Z; z < Z; z += s) if (this.sd(x + s / 2, z + s / 2) < -this.w + .75) G.grid(1, 1, (a, b) => q(x + a * s, z + b * s), C.slate, 6);
+    const t = .27, lay = (x, z) => { const v = q(x, z); v.p[1] -= .07; return v; }; for (let x = -X; x < X; x += t) for (let z = -Z; z < Z; z += t) { const d = this.sd(x + t / 2, z + t / 2); if (d < -.9 && d > -this.w + .4) G.grid(1, 1, (a, b) => lay(x + a * t, z + b * t), C.slate, 0); }   // a lining just under the walls, so nothing shows through where channels meet
+    G.poly([[-X, -Z], [X, -Z], [X, Z], [-X, Z]], [this.pts], this.Y, C.cream, 6); }
+}
+
+/* ---------- build the layouts ---------- */
 export const M = {};          // named pieces, used for placing murals
 const box = (x0, x1, z0, z1, y, o) => { const e = new Extrude(x0, 0, 0, z0, z1, [flat(y, x1 - x0, o)], o); e.box = [x0, x1, z0, z1, y]; return e; };
 const boxEdges = (x0, x1, z0, z1, y, s = 'nsew') => { if (s.includes('n')) rail('ledge', [[x0, y, z0], [x1, y, z0]]); if (s.includes('s')) rail('ledge', [[x0, y, z1], [x1, y, z1]]); if (s.includes('w')) rail('ledge', [[x0, y, z0], [x0, y, z1]]); if (s.includes('e')) rail('ledge', [[x1, y, z0], [x1, y, z1]]); };
-{
+function city() {
+  X = 33; Z = 24; rim = 7; LOOK = { back: 4.6, front: 2.9, side: 3.9, base: 0, lot: -4 };
+  // Letter spots for B-A-R-K: over the bowl, on the platform rail, high above the half-pipe wall, on the front-right corner
+  LETTERS = [['B', -16.5, 3.3, -14.5], ['A', -3, 2.8, 4.75], ['R', 31, 5.1, -19], ['K', 28.1, 3.9, 19.1]]; SPAWN = { x: 9, z: 16, dx: 0, dz: -1 }; MENU = { x: 8.85, z: 11.3 };
   features.push(bowl); M.bowl = bowl; rail('coping', bowl.outline(0).map(p => [p[0], BOWL.y, p[1]]), { closed: true });
   const q = 2.25, W = arcUp(0, q, .8).W;
   M.drops = new Extrude(0, 2.05, -90, -X, -21, [arcUp(0, 1.1, .5, { color: C.slate, kind: 0 }), flat(1.1, 3.2, { color: C.floor }), arcUp(1.1, 1.15, .5, { color: C.slate2, kind: 0 })]); M.drops.oz = -5 + M.drops.pr.W; M.drops.lip(0); M.drops.lip(2);
@@ -135,11 +165,27 @@ const boxEdges = (x0, x1, z0, z1, y, s = 'nsew') => { if (s.includes('n')) rail(
   M.kicker2 = new Extrude(0, 4.2, -90, 20, 23.5, [line(0, 1, 2.8, { color: C.teal }), flat(1, 1.6), line(1, 0, 2.8, { color: C.teal })], { side: C.plum }); M.kicker2.side([0, 1, 2], 20); M.kicker2.side([0, 1, 2], 23.5);
   M.block2 = box(24.5, 28.5, 5.6, 6.2, .4, { side: C.yellow }); rail('ledge', [[24.5, .4, 5.9], [28.5, .4, 5.9]]);
 }
+function bigBowl() {
+  X = 38; Z = 27; rim = 10; const Y = 3.4; LOOK = { back: Y + 3.4, front: Y + 2.2, side: Y + 2.8, base: Y - 1, lot: -.6 };
+  const c = (x, z, r) => ({ a: [x, z], b: [x, z], r }), link = (a, b, r) => ({ a, b, r }), out = (a, b) => ({ a, b, r: 3.3, out: true });
+  M.pool = new Pool({ Y, w: 2.9, k: 5, from: [2, 9], deep: x => 3.4 - .7 * ss(x, -13, -3), bumps: [{ x: 2, z: 0, h: 1, r0: 1.1, r1: 4.4 }],
+    shapes: [c(2, 0, 9.5), c(-16, -5, 9), c(18, 6, 8), c(7, -14, 6.4), c(-8, 13, 6.4), link([2, 0], [-16, -5], 4.4), link([2, 0], [18, 6], 4.4), link([2, 0], [7, -14], 4.2), link([2, 0], [-8, 13], 4.2),   // five pods round a volcano
+      out([20, 8], [33, 17]), out([-19, -8], [-32, -17]), out([9, -16], [24, -20]), out([-10, 14], [-26, 18])] });                                                                                 // four ramps out to the deck
+  M.pool.copings(); rail('rail', bend([[-1, Y + .6, 22], [14, Y + .6, 18.5], [21, Y + .6, 22.5], [29, Y + .6, 22.5]]), { bent: true }); rail('rail', bend([[-3, Y + .6, -22.5], [-14, Y + .6, -22.5], [-20, Y + .6, -18.5], [-24, Y + .6, -21.5]]), { bent: true });
+  LETTERS = [['B', -24.3, Y + 1.2, -5], ['A', 5, Y + 1.1, -19.6], ['R', 22, Y + 1.1, -.4], ['K', -7, Y + 1.1, 18.7]]; SPAWN = { x: 3, z: 5, dx: -.94, dz: -.34 }; MENU = { x: -16, z: -7 };
+}
+function halfPipe() { // 50 feet of the City Park half-pipe
+  X = 10.4; Z = 7.62; rim = 12; const H = 3.6, d = 2.5, W = arcUp(0, H, .85).W; LOOK = { back: H + 2.6, front: H + 1.4, side: H + .3, base: 0, lot: -.3 };
+  M.pipe = new Extrude(-X, 0, 0, -Z, Z, [flat(H, d), arcDown(0, H, .85), flat(.001, 2 * X - 2 * d - 2 * W, { color: C.wood, kind: 1 }), arcUp(0, H, .85), flat(H, d)], { side: C.orange }); M.pipe.start(1); M.pipe.lip(3);
+  LETTERS = [['B', -X + d + .5, 5, -4.4], ['A', X - d - .5, 5, -1.6], ['R', -X + d + .5, 5.9, 1.6], ['K', X - d - .5, 5.9, 4.4]]; SPAWN = { x: 0, z: 0, dx: 1, dz: 0 }; MENU = { x: 0, z: -1.6 };
+}
+const BUILD = { city, bowl: bigBowl, pipe: halfPipe };
+export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = 0; for (const k in M) delete M[k]; BUILD[parkId](); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
 /* ---------- height lookup: o = { h, gx, gz, nx, ny, nz, kind } ---------- */
 export function ground(x, z, o) {
   o.h = 0; o.gx = o.gz = 0; o.kind = 0;
-  if (x < -X || x > X || z < -Z || z > Z) { o.h = 7; o.nx = o.nz = 0; o.ny = 1; return o; }
+  if (x < -X || x > X || z < -Z || z > Z) { o.h = rim; o.nx = o.nz = 0; o.ny = 1; return o; }
   for (let i = 0; i < features.length; i++) if (features[i].h(x, z, o) && i === 0) break;      // the bowl deck owns its area
   const l = 1 / Math.hypot(o.gx, 1, o.gz); o.nx = -o.gx * l; o.ny = l; o.nz = -o.gz * l; return o;
 }
@@ -148,26 +194,25 @@ const tmp = {}; export const heightAt = (x, z) => ground(x, z, tmp).h;
 /* ---------- drawing ---------- */
 export function buildPark() {
   const G = new Geo(); features.forEach(f => f.mesh(G));
-  G.grid(1, 1, (a, b) => ({ p: [-3 + a * 36, 0, -Z + b * 48], n: [0, 1, 0], u: -3 + a * 36, v: -Z + b * 48 }), C.floor, 6); G.grid(1, 1, (a, b) => ({ p: [-X + a * 30, 0, -5 + b * 29], n: [0, 1, 0], u: -X + a * 30, v: -5 + b * 29 }), C.floor, 6);
+  if (parkId === 'city') { G.grid(1, 1, (a, b) => ({ p: [-3 + a * 36, 0, -Z + b * 48], n: [0, 1, 0], u: -3 + a * 36, v: -Z + b * 48 }), C.floor, 6); G.grid(1, 1, (a, b) => ({ p: [-X + a * 30, 0, -5 + b * 29], n: [0, 1, 0], u: -X + a * 30, v: -5 + b * 29 }), C.floor, 6); }
   for (const r of rails) { const post = (x, y, z) => G.tube([[x, heightAt(x, z), z], [x, y, z]], .045, C.ink);
     if (r.kind === 'coping') G.tube(r.pts, .075, C.orange, r.closed); else if (r.kind === 'ledge') G.tube(r.pts, .04, C.steel);
     else { G.tube(r.pts, .075, '#e8344e'); if (r.bent) { const n = Math.round(r.len / 2.3); for (let i = 0; i <= n; i++) { const at = Math.min(r.len - .05, Math.max(.05, i / n * r.len)), s = r.segs.find(s => at <= s.s + s.L), t = (at - s.s) / s.L; post(...s.a.map((v, k) => v + (s.b[k] - v) * t)); } } else for (const s of r.segs) { const n = Math.max(1, Math.round(s.L / 2.2)); for (let i = 0; i <= n; i++) { const t = Math.min(.98, Math.max(.02, i / n)), p = s.a.map((v, k) => v + (s.b[k] - v) * t); post(p[0], p[1], p[2]); } } } }
   const fence = (pts, h) => { G.tube(pts.map(p => [p[0], p[1] + h, p[2]]), .035, C.steel); G.tube(pts.map(p => [p[0], p[1] + h * .55, p[2]]), .025, C.steel); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.1)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n; G.tube([[x, a[1], z], [x, a[1] + h, z]], .025, C.steel, false, 5); } } };
-  fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95);
+  if (parkId === 'city') { fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95); } if (parkId === 'pipe') for (const k of [-1, 1]) fence([[k * (X - .15), 3.6, -Z + .1], [k * (X - .15), 3.6, Z - .1]], .95);
   // brick walls round the park, taller at the back
   const wall = (o, a, n, h) => { G.rect(o, a, [0, h, 0], n, C.brick, 2); const L = Math.hypot(...a), ux = a[0] / L, uz = a[2] / L; G.add(new T.BoxGeometry(L + .5, .22, .55), new T.Matrix4().makeRotationY(-Math.atan2(uz, ux)).setPosition(o[0] + a[0] / 2 - n[0] * .2, h + .1, o[2] + a[2] / 2 - n[2] * .2), C.cream, 0); };
-  wall([-X, 0, -Z], [66, 0, 0], [0, 0, 1], 4.6); wall([-X, 0, Z], [66, 0, 0], [0, 0, -1], 2.9); wall([-X, 0, -Z], [0, 0, 48], [1, 0, 0], 3.9); wall([X, 0, -Z], [0, 0, 48], [-1, 0, 0], 3.9);
+  const L = LOOK, w = 2 * X, dp = 2 * Z; wall([-X, 0, -Z], [w, 0, 0], [0, 0, 1], L.back); wall([-X, 0, Z], [w, 0, 0], [0, 0, -1], L.front); wall([-X, 0, -Z], [0, 0, dp], [1, 0, 0], L.side); wall([X, 0, -Z], [0, 0, dp], [-1, 0, 0], L.side);
   // light poles, trees, buildings and small props outside the riding area
   const at = (x, y, z, ry = 0, s = 1) => new T.Matrix4().makeRotationY(ry).scale(new T.Vector3(s, s, s)).setPosition(x, y, z);
-  for (const [x, z] of [[-24, -25.5], [0, -25.5], [22, -25.5], [-24, 25.5], [2, 25.5], [24, 25.5]]) { G.tube([[x, 0, z], [x, 11, z]], .13, C.ink); G.tube([[x, 11, z], [x, 11.2, z - Math.sign(z) * 1.6]], .08, C.ink); G.add(new T.BoxGeometry(1.2, .25, .6), at(x, 11.15, z - Math.sign(z) * 1.8), C.yellow, 3); }
+  const zl = Z + 1.5, xl = X * .72, by = L.base, ty = by + 11; for (const [x, z] of parkId === 'pipe' ? [[-xl, -zl], [xl, -zl], [-xl, zl], [xl, zl]] : [[-xl, -zl], [0, -zl], [xl * .92, -zl], [-xl, zl], [2, zl], [xl, zl]]) { G.tube([[x, 0, z], [x, ty, z]], .13, C.ink); G.tube([[x, ty, z], [x, ty + .2, z - Math.sign(z) * 1.6]], .08, C.ink); G.add(new T.BoxGeometry(1.2, .25, .6), at(x, ty + .15, z - Math.sign(z) * 1.8), C.yellow, 3); }
   let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, x = Math.cos(a) * (41 + rnd() * 6), z = Math.sin(a) * (32 + rnd() * 5), h = 4 + rnd() * 2.5; G.tube([[x, 0, z], [x + rnd() - .5, h, z]], .22, '#6b4336'); for (let k = 0; k < 4; k++) G.add(new T.IcosahedronGeometry(1.5 + rnd() * 1.1, 1), at(x + (rnd() - .5) * 2.6, h + .6 + rnd() * 1.8, z + (rnd() - .5) * 2.6, rnd() * 3), [C.leaf, '#f2b84b', '#d97b35', '#8fb35a'][(i + k) % 4], 4); }
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .15, x = Math.cos(a) * 66, z = Math.sin(a) * 56, h = 11 + rnd() * 17, w = 11 + rnd() * 6, c = [C.plum, C.slate2, C.brick, '#c77a5a', '#4b5f86'][i % 5], m = at(x, 0, z, -Math.round(a / 1.5708) * 1.5708);
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, x = Math.cos(a) * (X + 8 + rnd() * 6), z = Math.sin(a) * (Z + 8 + rnd() * 5), h = by + 4 + rnd() * 2.5; G.tube([[x, 0, z], [x + rnd() - .5, h, z]], .22, '#6b4336'); for (let k = 0; k < 4; k++) G.add(new T.IcosahedronGeometry(1.5 + rnd() * 1.1, 1), at(x + (rnd() - .5) * 2.6, h + .6 + rnd() * 1.8, z + (rnd() - .5) * 2.6, rnd() * 3), [C.leaf, '#f2b84b', '#d97b35', '#8fb35a'][(i + k) % 4], 4); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + .15, x = Math.cos(a) * (X + 33), z = Math.sin(a) * (Z + 32), h = by + 11 + rnd() * 17, w = 11 + rnd() * 6, c = [C.plum, C.slate2, C.brick, '#c77a5a', '#4b5f86'][i % 5], m = at(x, 0, z, -Math.round(a / 1.5708) * 1.5708);
     const g = new Geo(); g.rect([-w / 2, 0, w / 2], [w, 0, 0], [0, h, 0], [0, 0, 1], c, 5); g.rect([-w / 2, 0, -w / 2], [w, 0, 0], [0, h, 0], [0, 0, -1], c, 5); g.rect([w / 2, 0, -w / 2], [0, 0, w], [0, h, 0], [1, 0, 0], c, 5); g.rect([-w / 2, 0, -w / 2], [0, 0, w], [0, h, 0], [-1, 0, 0], c, 5); g.rect([-w / 2, h, -w / 2], [w, 0, 0], [0, 0, w], [0, 1, 0], C.cream, 0);
     const b = G.k.length, v = new T.Vector3(); for (let j = 0; j < g.k.length; j++) { v.fromArray(g.p, j * 3).applyMatrix4(m); G.p.push(v.x, v.y, v.z); v.fromArray(g.n, j * 3).transformDirection(m); G.n.push(v.x, v.y, v.z); } G.c.push(...g.c); G.e.push(...g.e); G.k.push(...g.k); G.uv.push(...g.uv); G.i.push(...g.i.map(q => q + b));
     if (i % 3 === 0) { G.add(new T.CylinderGeometry(1.7, 1.7, 3, 10), at(x, h + 3, z), C.wood2, 3); G.add(new T.ConeGeometry(1.9, 1.3, 10), at(x, h + 5.1, z), C.plum, 3); for (const [p, q] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) G.tube([[x + p, h, z + q], [x + p, h + 1.6, z + q]], .12, C.ink); } }
   return G;
 }
-// Letter spots for B-A-R-K: over the bowl, on the stair rail line, high above the half-pipe wall, on the front-right corner
-export const LETTERS = [['B', -16.5, 3.3, -14.5], ['A', -3, 2.8, 4.75], ['R', 31, 5.1, -19], ['K', 28.1, 3.9, 19.1]];
-export const SPAWN = { x: 9, z: 16, dx: 0, dz: -1 };
+export const lotY = () => LOOK.lot;
+loadPark('city');

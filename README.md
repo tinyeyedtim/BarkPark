@@ -11,6 +11,9 @@ On a phone, turn it sideways.
 2. On a phone on the same Wi-Fi, type the "On your phone" address from the black window.
 3. If Windows asks, allow access on **Private networks**. Close the black window to stop.
 
+## Parks
+Pick one on the same screen as your dog: **City Park**, **Big Dog Bowl** (a park-sized concrete bowl with four ramps out) or **50-Foot Pipe** (one big half-pipe). Each has its own high scores and B-A-R-K letters.
+
 ## Controls
 | Move | Keyboard | Controller (Xbox / PS) | Phone |
 |---|---|---|---|
@@ -33,6 +36,7 @@ The pause menu has a Zoom button that brings the camera closer to your dog. Phon
 
 ## Files
 - `js/` game code: `park.js` (map), `skater.js` (physics), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
+- To add a park: write its layout function in `js/park.js`, its murals in `DECOR` in `js/art.js`, and its name in `PARKS`
 - `assets/` the two dog models; `fonts/` two open fonts; `lib/` Three.js
 - `tools/` local server, tests, and the scripts that made the models and the Three.js file. Not needed to play.
 
