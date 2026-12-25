@@ -9,9 +9,12 @@ export const CFG = {
   pop: { min: 5.6, max: 9.4, chargeTime: .55, vertShare: .5, coyote: .14 },
   air: { spin: 400, spinDelay: .11, alignRate: 260, launchSpeed: 2.2, vertAngle: 65, maxLandAngle: 62 },
   tricks: { flipTime: .42, finishAt: .6, buffer: .28 },
-  grind: { snap: 1.25, snapTouch: 1.9, below: 1.0, above: 1.5, minSpeed: 7, buffer: .3, exitHop: 2.4, drift: 1.0, control: 4.6, grow: .16 },
-  manual: { drift: .85, control: 4.4, grow: .14, window: .32, touchHelp: .75 },
-  touch: { radius: 50, dead: .12, full: .9, flick: 26, flickMs: 130 },   // stick size, dead middle, where full steering starts, flick distance (screen points) and time
+  grind: { snap: 1.7, snapTouch: 2.5, below: 1.0, above: 1.7, minSpeed: 7, buffer: .4, exitHop: 2.4, control: 2.3, drift: .8, grow: .17 },   // snap: how far a rail can grab you (snapTouch on phones)
+  manual: { window: .5, landWindow: .6, control: 2.3, drift: .75, grow: .16 },   // window: longest gap between up and down; landWindow: how early before landing it still counts
+  // Balance meter: 0 is the middle, 1 is the edge. control = meter halves per second at full push. drift = pull after the calm start, grow = extra pull each second.
+  balance: { calm: .5, calmDrift: .1, maxDrift: 1.6, grace: .35, ignore: .45, tap: .45, ramp: .16, phoneHelp: .75, warn: .6, danger: .82 },   // grace: time at the edge before a bail. ignore: how long the press that started it is ignored. tap, ramp: a key starts at this strength and reaches full after this long
+  touch: { radius: 50, dead: .08, full: .9, flick: 26, flickMs: 130 },   // stick size, dead middle, where full steering starts, flick distance (screen points) and time
+  pad: { dead: .1 },        // controller stick dead middle
   bail: { time: 1.05, wallSpeed: 13 },
   wallDepth: .28, stepUp: .14, ledgeForgive: .5,
 

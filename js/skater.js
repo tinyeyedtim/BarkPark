@@ -10,7 +10,7 @@ const FLIPS = { left: ['Kickflip', 'kickflip'], right: ['Heelflip', 'heelflip'],
 export class Skater {
   constructor(dog, combo, on) { this.dog = dog; this.combo = combo; this.on = on; this.rand = Math.random; this.pos = V(); this.vel = V(); this.f = V(0, 0, -1); this.up = V(0, 1, 0); this.n = V(0, 1, 0); this.reset(); }
   reset(s = SPAWN) { ground(s.x, s.z, q); this.pos.set(s.x, q.h, s.z); this.f.set(s.dx, 0, s.dz).normalize(); this.vel.copy(this.f).multiplyScalar(3); this.up.set(0, 1, 0); this.n.set(0, 1, 0); this.mode = 'ground'; this.t = 0; this.airT = 0; this.charge = -1; this.vert = null; this.spin = 0; this.spun = 0; this.steerT = 0; this.steer = 0;
-    this.flip = null; this.queue = null; this.grab = null; this.grindWant = 0; this.grindCool = 0; this.g = null; this.manual = null; this.bal = 0; this.balV = 0; this.bailT = 0; this.squash = 0; this.stuck = 0; this.pushing = false; this.coyote = 0; this.kind = 0; this.landT = 9; this.wobble = 0; this.revert = 0; }
+    this.flip = null; this.queue = null; this.grab = null; this.grindWant = 0; this.grindCool = 0; this.g = null; this.manual = null; this.steady(0); this.manualWant = 0; this.bailT = 0; this.squash = 0; this.stuck = 0; this.pushing = false; this.coyote = 0; this.kind = 0; this.landT = 9; this.wobble = 0; this.revert = 0; }
   get speed() { return this.vel.length(); }
   get grounded() { return this.mode === 'ground'; }
   railNear(range) { let best = null, bd = 1e9; const p = this.pos, G = CFG.grind;
@@ -23,10 +23,10 @@ export class Skater {
     else for (const e of inp.events) {
       if (e.type === 'flip') this.queue = { dir: e.dir, t: CFG.tricks.buffer };
       else if (e.type === 'grind') this.grindWant = CFG.grind.buffer;
-      else if (e.type === 'manual' && this.mode === 'ground') this.startManual(); else if (e.type === 'manual') this.manualWant = this.t;
+      else if (e.type === 'manual' && !this.manual) this.manualWant = this.t;
       else if (e.type === 'ollie') this.jump(inp);
     }
-    inp.events.length = 0;
+    inp.events.length = 0; if (this.manualWant && this.mode === 'ground') this.startManual(inp);
     if (inp.jump && this.mode !== 'bail') this.charge = Math.max(0, this.charge) + dt; else if (!inp.jump) this.charge = -1;
     this.steer += (inp.x - this.steer) * Math.min(1, dt * 12);
     if (this.mode === 'ground') this.stepGround(dt, inp); else if (this.mode === 'air') this.stepAir(dt, inp); else if (this.mode === 'grind') this.stepGrind(dt, inp); else this.stepBail(dt);
@@ -52,7 +52,7 @@ export class Skater {
     ns = Math.min(ns, S.max); v.multiplyScalar(ns / s); s = ns;
     if (s > .4) this.f.copy(v).multiplyScalar(1 / s);
     this.up.lerp(n, 1 - Math.exp(-22 * dt)).normalize();
-    if (this.manual) { if (!this.balance(dt, -inp.y, CFG.manual)) return this.bail(); if (n.y < .85) this.endManual(); }
+    if (this.manual) { if (!this.balance(dt, inp.y, CFG.manual, inp.keyY)) return this.bail(); if (n.y < .85) this.endManual(); }
     // move, then settle on the surface
     const p = this.pos; b.copy(p); p.addScaledVector(v, dt); ground(p.x, p.z, q);
     const gap = p.y - q.h, dist = gap * q.ny;
@@ -122,7 +122,6 @@ export class Skater {
     const spins = Math.round(Math.abs(this.spun) / 180); if (spins > 0) this.combo.add(String(spins * 180), CFG.score.spin180 * spins * (1 + (spins - 1) * .35));
     else if (this.vert && p.y > 1 && this.airT > .75) this.combo.add('Big Air', CFG.score.vertAir);
     this.mode = 'ground'; this.vert = null; this.spin = 0; this.landT = 0; this.squash = clamp(hit / 13, .15, 1); this.revert = turn > 90 ? 1 : 0; if (s > .4) this.f.copy(v).multiplyScalar(1 / s); this.on('land', { hit, clean: this.combo.active });
-    if (this.manualWant && this.t - this.manualWant < .4) this.startManual(); this.manualWant = 0;
   }
 
   /* ---------- grinds and manuals ---------- */
@@ -133,24 +132,30 @@ export class Skater {
     const type = ang > 42 ? 'Boardslide' : inp.y < -.4 ? '5-0 Grind' : inp.y > .4 ? 'Nosegrind' : '50-50 Grind'; if (this.flip) this.landFlip(); if (this.grab) { this.grab = null; this.combo.endHold(); } if (this.manual) this.endManual();
     const spins = this.mode === 'air' ? Math.round(Math.abs(this.spun) / 180) : 0; if (spins) this.combo.add(String(spins * 180), CFG.score.spin180 * spins);
     this.mode = 'grind'; this.vert = null; this.grindWant = 0; this.spin = this.spun = 0; this.g = { r, at: s.s + hit.t, sign, dir, type, side: cross < 0 ? -1 : 1, speed: Math.max(CFG.grind.minSpeed, Math.abs(v.dot(dir)), sp * .8), from: this.pos.clone(), t: 0 };
-    this.bal = (this.rand() - .5) * .2; this.balV = 0; this.queue = null; this.charge = -1; this.combo.hold(type, CFG.score.grindStart); this.on('grind', { type, kind: r.kind });
+    this.steady(inp.x); this.queue = null; this.charge = -1; this.combo.hold(type, CFG.score.grindStart); this.on('grind', { type, kind: r.kind });
   }
   stepGrind(dt, inp) {
     const g = this.g, r = g.r; g.t += dt; g.at += g.speed * g.sign * dt; g.speed = clamp(g.speed - g.dir.y * CFG.gravity * .5 * dt - g.speed * .03 * dt, 4, CFG.speed.max);
     if (r.closed) g.at = (g.at + r.len) % r.len; else if (g.at < 0 || g.at > r.len) { g.at = clamp(g.at, 0, r.len); this.railPoint(g); this.exitGrind(); return; }
-    this.railPoint(g); if (!this.balance(dt, inp.x, CFG.grind)) { this.endGrind(); this.vel.copy(g.dir).multiplyScalar(g.speed * .5); this.mode = 'air'; this.airT = 0; return this.bail(); }
+    this.railPoint(g); if (!this.balance(dt, inp.x, CFG.grind, inp.keyX)) { this.endGrind(); this.vel.copy(g.dir).multiplyScalar(g.speed * .5); this.mode = 'air'; this.airT = 0; return this.bail(); }
   }
   railPoint(g) { const s = g.r.segs.find(s => g.at <= s.s + s.L + 1e-6) || g.r.segs[g.r.segs.length - 1], t = clamp((g.at - s.s) / s.L, 0, 1); a.set(s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t + .05, s.a[2] + (s.b[2] - s.a[2]) * t);
     const k = Math.min(1, g.t / .13); this.pos.copy(g.from).lerp(a, k); this.pos.y += Math.sin(k * Math.PI) * (g.from.y < a.y - .2 ? .35 : .05); g.dir.fromArray(s.d).multiplyScalar(g.sign); this.vel.copy(g.dir).multiplyScalar(g.speed); this.f.lerp(g.dir, .15).normalize(); c.copy(g.dir).multiplyScalar(-g.dir.y).add(UP).normalize(); this.up.lerp(c, .15).normalize(); this.n.copy(UP); }
   exitGrind() { const g = this.g; this.endGrind(); this.vel.copy(g.dir).multiplyScalar(g.speed); this.vel.y = Math.max(this.vel.y, 0) + CFG.grind.exitHop; this.f.copy(g.dir).setY(0).normalize(); this.up.copy(UP); this.takeoff({ y: 1 }, true); }
   endGrind() { this.combo.endHold(); this.g = null; this.grindCool = .3; this.on('grindEnd', {}); }
-  startManual() { if (this.manual || this.mode !== 'ground' || this.n.y < .85 || this.speed < 2) return; this.manual = { t: 0 }; this.bal = .1; this.balV = 0; this.combo.hold('Manual', CFG.score.manualStart); this.on('manual', {}); }
+  startManual(inp) { if (this.t - this.manualWant > CFG.manual.landWindow) this.manualWant = 0; if (!this.manualWant || this.manual || this.n.y < .85 || this.speed < 2) return; this.manualWant = 0; this.manual = { t: 0 }; this.steady(inp.y); this.combo.hold('Manual', CFG.score.manualStart); this.on('manual', {}); }
   endManual() { if (this.manual) { this.manual = null; this.combo.endHold(); } }
-  balance(dt, x, K) { const t = this.manual ? (this.manual.t += dt) : this.g.t, m = this.dog.balance * (this.easy ? CFG.manual.touchHelp : 1); if (Math.abs(this.bal) < .03 && Math.abs(this.balV) < .05) this.balV += (this.rand() < .5 ? -1 : 1) * .3;
-    this.balV += (this.bal * (3.2 + t * 14 * K.grow) * m * K.drift + (this.rand() - .5) * 5 * m + x * K.control) * dt; this.balV *= Math.exp(-1.6 * dt); this.bal += this.balV * dt * 1.6; return Math.abs(this.bal) < 1; }
+  steady(x) { this.bal = 0; this.edgeT = 0; this.press = 0; this.wander = 0; this.gust = 0; this.gustT = 0; this.hush = Math.abs(x) > .25 ? Math.sign(x) : 0; this.hushT = CFG.balance.ignore; }   // every grind and manual starts dead centre; the press that started it does not count
+  balance(dt, x, K, key) { // the push moves the needle directly: no momentum and no smoothing
+    const B = CFG.balance, t = this.manual ? (this.manual.t += dt) : this.g.t; this.hushT -= dt;
+    if (this.hush) { if (Math.abs(x) < .25 || Math.sign(x) !== this.hush || this.hushT <= 0) this.hush = 0; else x = 0; }
+    if (key && x) { this.press = Math.max(0, this.press * Math.sign(x)) + dt; x *= Math.min(1, B.tap + (1 - B.tap) * this.press / B.ramp); this.press *= Math.sign(x); } else this.press = 0;
+    if ((this.gustT -= dt) <= 0) { this.gustT = .6 + this.rand(); this.gust = (this.rand() < .5 ? -1 : 1) * (.6 + this.rand() * .4); } this.wander += (this.gust - this.wander) * Math.min(1, dt * 4);
+    const pull = t < B.calm ? B.calmDrift : Math.min(B.maxDrift, K.drift + K.grow * (t - B.calm)), drift = clamp(this.wander * .6 + this.bal * .8, -1, 1) * pull * this.dog.balance * (this.easy ? B.phoneHelp : 1);
+    this.bal = clamp(this.bal + (drift + x * K.control) * dt, -1, 1); this.edgeT = Math.abs(this.bal) > .985 ? this.edgeT + dt : Math.max(0, this.edgeT - dt * 2); return this.edgeT < B.grace; }
 
   /* ---------- bails ---------- */
-  bail() { this.flip = this.grab = this.queue = null; this.manual = null; if (this.g) this.endGrind(); this.combo.lose(); this.mode = 'bail'; this.bailT = 0; this.charge = -1; this.vert = null; this.on('bail', {}); }
+  bail() { this.flip = this.grab = this.queue = null; this.manual = null; this.manualWant = 0; if (this.g) this.endGrind(); this.combo.lose(); this.mode = 'bail'; this.bailT = 0; this.charge = -1; this.vert = null; this.on('bail', {}); }
   stepBail(dt) {
     this.bailT += dt; const v = this.vel, p = this.pos; ground(p.x, p.z, q); const on = p.y - q.h < .03;
     if (on) { this.n.set(q.nx, q.ny, q.nz); a.copy(UP).multiplyScalar(-CFG.gravity * .6).addScaledVector(this.n, CFG.gravity * .6 * q.ny); v.addScaledVector(this.n, -v.dot(this.n)); v.addScaledVector(a, dt); v.multiplyScalar(Math.exp(-2.4 * dt)); } else v.y -= CFG.gravity * dt;

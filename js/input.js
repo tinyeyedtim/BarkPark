@@ -1,6 +1,6 @@
 // Keyboard, controller and touch all end up as the same few actions.
 import { CFG } from './config.js';
-export const input = { x: 0, y: 0, jump: false, grab: false, touch: false, events: [], device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb', menu: false, typing: () => false, air: () => false, nearRail: () => false, onDevice() {}, onPause() {}, onNav() {}, onAny() {} };
+export const input = { x: 0, y: 0, jump: false, grab: false, touch: false, events: [], device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'kb', menu: false, typing: () => false, balancing: () => false, keyX: false, keyY: false, air: () => false, nearRail: () => false, onDevice() {}, onPause() {}, onNav() {}, onAny() {} };
 const keys = new Set(), push = (type, dir) => { if (!input.menu) input.events.push({ type, dir }); };
 const setDevice = d => { if (input.device !== d) { input.device = d; input.onDevice(d); } input.touch = d === 'touch'; };
 const dirOf = (x, y) => Math.abs(x) > Math.abs(y) ? (x < -.35 ? 'left' : x > .35 ? 'right' : 'none') : (y > .35 ? 'up' : y < -.35 ? 'down' : 'none');
@@ -25,7 +25,7 @@ export function bindTouch(layer, stickEl, knob, ring) {
   const C = CFG.touch, at = (el, x, y) => { el.style.transform = `translate3d(${x}px,${y}px,0)`; };
   T.hide = () => { stickEl.classList.remove('on'); ring.classList.remove('on'); };
   const steer = (cx, cy) => { const s = T.stick; let dx = cx - s.x, dy = cy - s.y; const l = Math.hypot(dx, dy); if (l > C.radius) { const k = 1 - C.radius / l; s.x += dx * k; s.y += dy * k; at(stickEl, s.x, s.y); dx = cx - s.x; dy = cy - s.y; } at(knob, dx, dy);   // the stick follows the thumb, so turning back is instant
-    const m = Math.min(1, l / C.radius), g = m < C.dead ? 0 : Math.min(1, (m - C.dead) / (C.full - C.dead)) / m; T.x = Math.max(-1, Math.min(1, dx / C.radius * g)); T.y = Math.max(-1, Math.min(1, -dy / C.radius * g)); if (Math.abs(T.x) > Math.abs(T.y) * 1.5) T.y = 0; senseManual(T.y, performance.now()); };   // a slightly low or high thumb while steering is not a brake
+    const m = Math.min(1, l / C.radius), g = m < C.dead ? 0 : Math.min(1, (m - C.dead) / (C.full - C.dead)) / m; T.x = Math.max(-1, Math.min(1, dx / C.radius * g)); T.y = Math.max(-1, Math.min(1, -dy / C.radius * g)); if (Math.abs(T.x) > Math.abs(T.y) * 1.5 && !input.balancing()) T.y = 0; senseManual(T.y, performance.now()); };   // a slightly low or high thumb while steering is not a brake
   const trick = (a, cx, cy, now) => { a.path.push([cx, cy, now]); while (a.path.length > 2 && now - a.path[0][2] > C.flickMs) a.path.shift(); if (a.done) return;
     if (!a.air && input.air()) { a.air = true; a.x = a.path[0][0]; a.y = a.path[0][1]; }   // rolled off a ramp with the thumb still down: flicks work straight away
     if (!a.air) return; const dx = cx - a.x, dy = cy - a.y; if (Math.hypot(dx, dy) < C.flick) return; const d = dirOf(dx, -dy); a.done = true; T.jump = false; if (d === 'up') T.grab = true; else push('flip', d); };
@@ -49,7 +49,7 @@ document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.clos
 let last = [], flicked = false, navT = 0, navD = ''; const pad = { x: 0, y: 0, jump: false, grab: false };
 function pollPad(now) {
   const list = navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected) : [], g = list.find(g => g.buttons.some(b => b.pressed)) || list[0]; if (!g) { pad.x = pad.y = 0; pad.jump = pad.grab = false; last = []; return; }
-  const B = i => !!g.buttons[i]?.pressed, hit = i => B(i) && !last[i], dz = v => Math.abs(v) < .2 ? 0 : (v - Math.sign(v) * .2) / .8; let x = dz(g.axes[0] || 0), y = -dz(g.axes[1] || 0); if (B(14)) x = -1; if (B(15)) x = 1; if (B(12)) y = 1; if (B(13)) y = -1;
+  const B = i => !!g.buttons[i]?.pressed, hit = i => B(i) && !last[i], D = CFG.pad.dead, dz = v => Math.abs(v) < D ? 0 : (v - Math.sign(v) * D) / (1 - D); let x = dz(g.axes[0] || 0), y = -dz(g.axes[1] || 0); if (B(14)) x = -1; if (B(15)) x = 1; if (B(12)) y = 1; if (B(13)) y = -1; pad.dx = B(14) || B(15); pad.dy = B(12) || B(13);
   const rx = g.axes[2] || 0, ry = -(g.axes[3] || 0), rl = Math.hypot(rx, ry); if (x || y || rl > .5 || g.buttons.some(b => b.pressed)) { setDevice(/054c|dualsh|dualse|playstation|wireless controller/i.test(g.id) ? 'ps' : 'xbox'); if (g.buttons.some((b, i) => b.pressed && !last[i])) input.onAny(); }
   if (hit(9)) input.onPause();
   if (input.menu) { const d = dirOf(x, y); if (d !== 'none') { if (d !== navD || now - navT > 260) { navD = d; navT = now; input.onNav(d); } } else navD = ''; if (hit(0)) input.onNav('ok'); if (hit(1)) input.onNav('back'); pad.x = pad.y = 0; pad.jump = pad.grab = false; }
@@ -65,7 +65,8 @@ function senseManual(y, now) {
 export function pollInput(now) {
   pollPad(now); if (input.menu) { input.x = input.y = 0; input.jump = input.grab = false; input.events.length = 0; return; }
   const a = T.act; if (a && a.air && !input.air()) { if (!a.landed) a.landed = now; if (!T.grab && (!a.done || now - a.landed > 150)) { a.air = a.done = false; a.landed = 0; T.jump = true; a.t = now; } } else if (a) a.landed = 0;   // landed with the thumb still down: start the next ollie
-  const px = pad.x, py = pad.y, k1 = kx(), k2 = ky(); input.x = k1 || px || T.x; input.y = k2 || py || T.y; input.jump = keys.has('Space') || keys.has('KeyK') || pad.jump || T.jump; input.grab = keys.has('KeyL') || pad.grab || T.grab;
+  const px = pad.x, py = pad.y, k1 = kx(), k2 = ky(); input.keyX = !!k1 || (!!px && pad.dx); input.keyY = !!k2 || (!!py && pad.dy); input.x = k1 || px || T.x; input.y = k2 || py || T.y; input.jump = keys.has('Space') || keys.has('KeyK') || pad.jump || T.jump; input.grab = keys.has('KeyL') || pad.grab || T.grab;
   senseManual(input.y, now);
 }
 export const resetInput = drop;
+export function rumble(power, ms) { if (input.device === 'touch') navigator.vibrate?.(ms); else if (input.device !== 'kb') for (const g of navigator.getGamepads?.() || []) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, weakMagnitude: power, strongMagnitude: power * .5 })?.catch?.(() => {}); }

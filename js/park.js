@@ -38,6 +38,8 @@ const features = [];
 export const rails = [];      // things you can grind: { pts:[[x,y,z]..], closed, kind }
 const rail = (kind, pts, o = {}) => { const r = { kind, pts, closed: false, ...o }; const n = r.closed ? pts.length : pts.length - 1; r.segs = []; r.len = 0;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); r.segs.push({ a, b, L, s: r.len, d: [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L] }); r.len += L; } rails.push(r); return r; };
+const bend = (pts, n = 3) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], m = t => a.map((v, j) => v + (b[j] - v) * t); if (i) o.push(m(.25)); if (i < pts.length - 2) o.push(m(.75)); } o.push(pts[pts.length - 1]); pts = o; } return pts; };   // round off the corners of a path
+const join = (...rs) => { let pts = rs[0].pts; const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), end = l => l[l.length - 1]; if (Math.min(d(pts[0], rs[1].pts[0]), d(pts[0], end(rs[1].pts))) < .05) pts = [...pts].reverse(); for (const r of rs.slice(1)) { const q = d(end(pts), r.pts[0]) < d(end(pts), end(r.pts)) ? r.pts : [...r.pts].reverse(); if (d(end(pts), q[0]) > .05) throw new Error('rails do not meet'); pts = [...pts, ...q.slice(1)]; } for (const r of rs) rails.splice(rails.indexOf(r), 1); return rail(rs[0].kind, pts); };   // several edges become one long grind
 const D2 = Math.PI / 180;
 
 class Extrude {            // a side profile pulled along a straight line. yaw is the uphill direction (0 = +x, 90 = +z)
@@ -111,9 +113,9 @@ const boxEdges = (x0, x1, z0, z1, y, s = 'nsew') => { if (s.includes('n')) rail(
   M.platform = new Extrude(-12, 0, 0, 3, 6.5, [line(0, .9, 3.5, { color: C.orange }), flat(.9, 11), line(.9, 0, 3.5, { color: C.orange })]); M.platform.side([0, 1, 2], 3); M.platform.side([0, 1, 2], 6.5);
   rail('rail', [[-11.6, .7, 4.75], [-8.5, 1.45, 4.75], [2.5, 1.45, 4.75], [5.6, .7, 4.75]]);
   M.wedge = new Extrude(3.5, 0, 180, 5.5, 9, [line(0, q, 6.5, { color: C.orange })]); M.wedge.side([0], 5.5); M.wedge.side([0], 9);
-  M.roomLeft = new Extrude(-3 + W, 0, 180, 9, 17.25, [arcUp(0, q, .8)]); M.roomLeft.lip(0);
-  M.roomBack = new Extrude(0, -22 + W, -90, 1.75, 15, [arcUp(0, q, .8), flat(q, 2)]); M.roomBack.lip(0);
-  M.roomCorner = new Radial(1.75, -17.25, 4.75 - W, 180, [arcUp(0, q, .8, { color: C.wood2 })], { box: [-3, 1.75, -24, -17.25] }); M.roomCorner.lip(0);
+  M.roomLeft = new Extrude(-3 + W, 0, 180, 9, 17.25, [arcUp(0, q, .8)]); const rl = M.roomLeft.lip(0);
+  M.roomBack = new Extrude(0, -22 + W, -90, 1.75, 15, [arcUp(0, q, .8), flat(q, 2)]); const rb = M.roomBack.lip(0);
+  M.roomCorner = new Radial(1.75, -17.25, 4.75 - W, 180, [arcUp(0, q, .8, { color: C.wood2 })], { box: [-3, 1.75, -24, -17.25] }); join(rl, M.roomCorner.lip(0), rb);
   M.half = new Extrude(15, 0, 0, -24, -14, [flat(3.6, 1.5), arcDown(0, 3.6, .85), flat(0.001, 18 - 3 - 2 * arcUp(0, 3.6, .85).W, { color: C.wood, kind: 1 }), arcUp(0, 3.6, .85), flat(3.6, 1.5)], { side: C.orange }); M.half.start(1); M.half.lip(3);
   M.small = box(4, 8, -16.5, -13, .6, { side: C.teal }); boxEdges(4, 8, -16.5, -13, .6, 'sew'); M.small2 = box(4, 8, -16.5, -15.2, 1.05, { side: C.pink }); boxEdges(4, 8, -16.5, -15.2, 1.05, 'ns');
   M.box = box(11, 16, -3, 1, .75, { side: C.slate2 }); boxEdges(11, 16, -3, 1, .75);
@@ -123,10 +125,11 @@ const boxEdges = (x0, x1, z0, z1, y, s = 'nsew') => { if (s.includes('n')) rail(
   M.block = new Extrude(0, 20 - F, 90, -7, 7, [arcUp(0, f, .8, blk), flat(f, 4, { color: C.orange })]); M.block.lip(0);
   M.blockL = new Extrude(-7 - F, 0, 0, 20, Z, [arcUp(0, f, .8, blk)]); M.blockL.lip(0); M.blockR = new Extrude(7 + F, 0, 180, -Z, -20, [arcUp(0, f, .8, blk)]); M.blockR.lip(0);
   new Radial(-7, 20, F, 180, [arcUp(0, f, .8, blk)], { dir: -1 }); new Radial(7, 20, F, 270, [arcUp(0, f, .8, blk)], { dir: -1 });
-  rail('rail', [[0, .6, 8.8], [0, .6, 15]]); rail('rail', [[12, .6, 4], [15.6, .6, 14.6]]);
-  M.right = new Extrude(29.5 - W, 0, 0, 9, 15.25, [arcUp(0, q, .8), flat(q, 3.5, { color: C.orange })]); M.right.lip(0);
-  M.front = new Extrude(0, 20.5 - W, 90, -24.25, -15, [arcUp(0, q, .8), flat(q, 3.5, { color: C.orange })]); M.front.lip(0);
-  M.frontCorner = new Radial(24.25, 15.25, 5.25 - W, 0, [arcUp(0, q, .8, { color: C.wood2 })], { box: [24.25, X, 15.25, Z] }); M.frontCorner.lip(0);
+  rail('rail', bend([[0, .6, 15], [0, .6, 9.3], [-23, .6, 9.3], [-29.5, .6, 4]]), { bent: true });               // long rail past the platform to the drops
+  rail('rail', bend([[15.6, .6, 14.6], [18, .6, 7], [18, .6, -11], [1.5, .6, -11]]), { bent: true });                  // long rail round the right side to the back ramps
+  M.right = new Extrude(29.5 - W, 0, 0, 9, 15.25, [arcUp(0, q, .8), flat(q, 3.5, { color: C.orange })]); const fr = M.right.lip(0);
+  M.front = new Extrude(0, 20.5 - W, 90, -24.25, -15, [arcUp(0, q, .8), flat(q, 3.5, { color: C.orange })]); const ff = M.front.lip(0);
+  M.frontCorner = new Radial(24.25, 15.25, 5.25 - W, 0, [arcUp(0, q, .8, { color: C.wood2 })], { box: [24.25, X, 15.25, Z] }); join(fr, M.frontCorner.lip(0), ff);
   M.curb = box(32.1, X, -12, 6, .35, { side: C.yellow }); rail('ledge', [[32.1, .35, -12], [32.1, .35, 6]]);
   M.kicker = new Extrude(0, -9.5, 90, -28.5, -25, [line(0, 1, 2.8, { color: C.pink })], { side: C.plum });
   M.kicker2 = new Extrude(0, 4.2, -90, 20, 23.5, [line(0, 1, 2.8, { color: C.teal }), flat(1, 1.6), line(1, 0, 2.8, { color: C.teal })], { side: C.plum }); M.kicker2.side([0, 1, 2], 20); M.kicker2.side([0, 1, 2], 23.5);
@@ -148,7 +151,7 @@ export function buildPark() {
   G.grid(1, 1, (a, b) => ({ p: [-3 + a * 36, 0, -Z + b * 48], n: [0, 1, 0], u: -3 + a * 36, v: -Z + b * 48 }), C.floor, 6); G.grid(1, 1, (a, b) => ({ p: [-X + a * 30, 0, -5 + b * 29], n: [0, 1, 0], u: -X + a * 30, v: -5 + b * 29 }), C.floor, 6);
   for (const r of rails) { const post = (x, y, z) => G.tube([[x, heightAt(x, z), z], [x, y, z]], .045, C.ink);
     if (r.kind === 'coping') G.tube(r.pts, .075, C.orange, r.closed); else if (r.kind === 'ledge') G.tube(r.pts, .04, C.steel);
-    else { G.tube(r.pts, .075, '#e8344e'); for (const s of r.segs) { const n = Math.max(1, Math.round(s.L / 2.2)); for (let i = 0; i <= n; i++) { const t = Math.min(.98, Math.max(.02, i / n)), p = s.a.map((v, k) => v + (s.b[k] - v) * t); post(p[0], p[1], p[2]); } } } }
+    else { G.tube(r.pts, .075, '#e8344e'); if (r.bent) { const n = Math.round(r.len / 2.3); for (let i = 0; i <= n; i++) { const at = Math.min(r.len - .05, Math.max(.05, i / n * r.len)), s = r.segs.find(s => at <= s.s + s.L), t = (at - s.s) / s.L; post(...s.a.map((v, k) => v + (s.b[k] - v) * t)); } } else for (const s of r.segs) { const n = Math.max(1, Math.round(s.L / 2.2)); for (let i = 0; i <= n; i++) { const t = Math.min(.98, Math.max(.02, i / n)), p = s.a.map((v, k) => v + (s.b[k] - v) * t); post(p[0], p[1], p[2]); } } } }
   const fence = (pts, h) => { G.tube(pts.map(p => [p[0], p[1] + h, p[2]]), .035, C.steel); G.tube(pts.map(p => [p[0], p[1] + h * .55, p[2]]), .025, C.steel); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.1)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n; G.tube([[x, a[1], z], [x, a[1] + h, z]], .025, C.steel, false, 5); } } };
   fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95);
   // brick walls round the park, taller at the back
