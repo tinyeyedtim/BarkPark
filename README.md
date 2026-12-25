@@ -49,6 +49,7 @@ The pause menu has a Zoom button that brings the camera closer to your dog. Phon
 - `js/` game code: `park.js` (map), `skater.js` (physics), `tricks.js` (trick names), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
 - To add a park: write its layout function in `js/park.js`, its murals in `DECOR` in `js/art.js`, and its name in `PARKS`
 - `assets/` the two dog models; `fonts/` two open fonts; `lib/` Three.js
+- `manifest.webmanifest`, `icons/` and `sw.js` let phones install the game from the browser menu and play offline. List new game files in `sw.js`. Check with `tools/tests/run_app.py`.
 - `tools/` local server, tests, and the scripts that made the models and the Three.js file. Not needed to play.
 
 Rebuild `lib/three.min.js`: install `three` 0.188.0, then `esbuild tools/three-entry.js --bundle --minify --format=esm --target=es2020 --outfile=lib/three.min.js`.

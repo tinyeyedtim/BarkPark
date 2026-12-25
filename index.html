@@ -7,6 +7,7 @@
 <meta name="description" content="Jax and Judge hit the skatepark. A quick arcade skateboarding game for computer and phone.">
 <title>Jax &amp; Judge: Bark Park</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23ff4f9a' stroke='%231d1830' stroke-width='2'><ellipse cx='16' cy='21' rx='8' ry='6.500'/><circle cx='6' cy='13' r='3'/><circle cx='12' cy='7' r='3'/><circle cx='20' cy='7' r='3'/><circle cx='26' cy='13' r='3'/></g></svg>">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Bark Park">
 <link rel="preload" href="fonts/bowlby.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -35,5 +36,6 @@
 <div id="rotate"><div><i></i><p>Turn your phone sideways</p></div></div>
 <div id="load"><p>Shaking the spray cans…</p></div>
 <script type="module" src="js/main.js"></script>
+<script>if('serviceWorker' in navigator&&(!/^(localhost|127\.)/.test(location.hostname)||/[?&]sw\b/.test(location.search)))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
