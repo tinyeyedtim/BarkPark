@@ -77,6 +77,7 @@ with sync_playwright() as p:
     for d in T['LIPS']: setup('ramp'); until("SKATE.sk.mode==='ground'&&SKATE.sk.pos.y>2.6||SKATE.sk.mode==='air'"); face(d); wait(15); tap('grind'); face('none'); wait(120); check(T['LIPS'][d]['name'], d)
     wait(900); n += 1; ev("SKATE.sk.mode") != 'lip' or fails.append('lip trick never ends')
     setup('wall'); wait(60); tap('grind'); wait(280); check(M['wallride']); tap('ollie'); wait(60); check(M['walljump'])
+    setup('wall'); until("SKATE.sk.touched"); wait(30); tap('grind'); wait(120); check(M['wallride'], 'pressed just late')
     if not mini: setup('wall'); wait(110); tap('ollie'); wait(300); check(M['wallplant'])
     if what in ('keyboard', 'pad'):
         setup('ground'); down('nollie'); wait(300); up('nollie'); wait(60); check(M['nollie']); wait(900)
