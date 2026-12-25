@@ -18,6 +18,8 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 - **Halfpipe**: 150 feet long, and taller through the middle third
 - **Hydrant Plaza**: a street spot with stairs, handrails, ledges and banks down to a pyramid, and quarter pipes to send you back
 - **Zoomie Run**: a snake run downhill into a bowl, with ramps and quarter pipes that carry you round again
+- **The Bone Yard**: a big open concrete park with a fun box in the middle, ledges, rails and a wedge gap down the sides, and quarter pipes at both ends
+- **Mega Woof**: a wooden mega park. Drop in from the tower, clear the gap (or take the bridge), hit the next jump and fly off the tall wall
 
 ## Controls
 | Move | Keyboard | Controller (Xbox / PS) | Phone buttons | Phone Minimal |

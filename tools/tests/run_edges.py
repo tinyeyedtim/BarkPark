@@ -22,7 +22,7 @@ for(const r of rails)for(const f of[.2,.35,.5,.65,.8])for(const dir of[1,-1])for
 sk.on=on0;sk.rand=Math.random;sk.reset();combo.reset();return R}'''
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio'])
-    for park in ('city', 'bowl', 'pipe', 'plaza', 'flow'):
+    for park in ('city', 'bowl', 'pipe', 'plaza', 'flow', 'yard', 'mega'):
         pg = b.new_page(viewport={'width': 640, 'height': 360}); err = []; pg.on('pageerror', lambda e: err.append(str(e)[:300])); pg.goto(url + '?q=4&park=' + park); pg.wait_for_function('!!window.SKATE', timeout=20000)
         r = pg.evaluate(JS); f = r.pop('fails'); no = bool(r.get('failed') or err or not r['drop'] or not r['bail'] or not r['lipDrop']); bad |= no; print('FAIL' if no else 'PASS', park, json.dumps(r), err or ''); [print('   ', x) for x in f]; pg.close()
     b.close()

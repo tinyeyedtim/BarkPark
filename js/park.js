@@ -3,7 +3,7 @@ import * as T from '../lib/three.min.js';
 export let X = 33, Z = 24, LETTERS = [], SPAWN = {}, MENU = {}, parkId = '';   // half size of the park, letter spots, start, where the dogs wait in the menus
 let rim = 7, LOOK = {};
 let PACE = null, lay = null;    // PACE: faster spots. lay: the slope that new pieces are built on
-export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: 'Halfpipe', plaza: 'Hydrant Plaza', flow: 'Zoomie Run' };
+export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: 'Halfpipe', plaza: 'Hydrant Plaza', flow: 'Zoomie Run', yard: 'The Bone Yard', mega: 'Mega Woof' };
 export const pace = (x, z) => PACE ? PACE(x, z) : 1;
 export const C = { floor: '#efc2a4', cream: '#f6ead2', slate: '#7f9db4', slate2: '#5d7a99', wood: '#d9a877', wood2: '#c98f63', peach: '#f59a73', plum: '#7b5f7d', orange: '#ff8a2b', pink: '#ff4f9a', teal: '#27c4b6', yellow: '#ffd23e', brick: '#b8553f', ink: '#1d1830', white: '#fff6e6', steel: '#8fa3b5', leaf: '#e59a35' };
 
@@ -121,10 +121,10 @@ class Pool {
     const N = this.pts.length, f = i + along / .4, a = Math.floor(f), t = f - a, p = this.pts[(a % N + N) % N], q = this.pts[((a + 1) % N + N) % N], o = {}, n = {}; let x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, y = this.top(x, z), done = 0, st = .03;
     for (let k = 0; k < 200 && done < down; k++) { this.g(x, z, n); x -= n.x * st; z -= n.z * st; const v = this.y(x, z); done += Math.hypot(st, v - y); y = v; } this.h(x, z, o); const l = Math.hypot(o.gx, 1, o.gz); return { p: [x - o.gx / l * .02, o.h + .02 / l, z - o.gz / l * .02], n: [-o.gx / l, 1 / l, -o.gz / l] }; }
   mesh(G) { const N = this.pts.length, R = 14, off = k => this.w * (k / R) ** 1.5, rings = Array.from({ length: R + 1 }, () => []), nn = {}; for (const p of this.pts) { let q = p, d = 0, stop = false; rings[0].push(p); for (let k = 1; k <= R; k++) { const n = Math.max(1, Math.round((off(k) - off(k - 1)) / .12)), st = (off(k) - off(k - 1)) / n; for (let i = 0; i < n && !stop; i++) { this.g(q[0], q[1], nn); const a = [q[0] - nn.x * st, q[1] - nn.z * st], e = this.sd(a[0], a[1]); if (e > d) stop = true; else { q = a; d = e; } } rings[k].push(q); } } const o = {}, at = (k, j) => { const p = rings[k][j % N], a = k ? p : this.inward(p, .012); this.h(a[0], a[1], o); const l = Math.hypot(o.gx, 1, o.gz); return { p: [p[0], k ? o.h : this.top(...p), p[1]], n: [-o.gx / l, 1 / l, -o.gz / l], u: j * .4, v: k * .35 }; };
-    const band = (k0, k1, col) => G.grid(k1 - k0, N, (a, b) => at(k0 + Math.round(a * (k1 - k0)), Math.round(b * N)), col, 0); band(0, 1, C.teal); band(1, R, C.slate);
+    const band = (k0, k1, col) => G.grid(k1 - k0, N, (a, b) => at(k0 + Math.round(a * (k1 - k0)), Math.round(b * N)), col, 0); band(0, 1, this.tile || C.teal); band(1, R, C.slate);
     const s = .55, seen = new Map(), q = (x, z) => { const key = Math.round(x * 1000) * 1e6 + Math.round(z * 1000); let v = seen.get(key); if (!v) { this.h(x, z, o); const l = Math.hypot(o.gx, 1, o.gz); v = { p: [x, o.h - .012, z], n: [-o.gx / l, 1 / l, -o.gz / l], u: x, v: z }; seen.set(key, v); } return { ...v, p: [...v.p] }; };
     for (let x = -X; x < X; x += s) for (let z = -Z; z < Z; z += s) if (this.sd(x + s / 2, z + s / 2) < -this.w + .75) G.grid(1, 1, (a, b) => q(x + a * s, z + b * s), C.slate, 6);
-    const t = .27, lay = (x, z) => { const v = q(x, z); v.p[1] -= .07; return v; }; for (let x = -X; x < X; x += t) for (let z = -Z; z < Z; z += t) { const d = this.sd(x + t / 2, z + t / 2); if (d < -.9 && d > -this.w + .4) G.grid(1, 1, (a, b) => lay(x + a * t, z + b * t), C.slate, 0); }   // a lining just under the walls, so nothing shows through where channels meet
+    const t = .27, lay = (x, z) => { const v = q(x, z); v.p[1] -= .07; return v; }; for (let x = -X; x < X; x += t) for (let z = -Z; z < Z; z += t) { const a = x + t / 2, b = z + t / 2, d = this.sd(a, b); if (d > -this.w + .4 && (d < -.9 || d < -.45 && Math.hypot(this.sd(a + .05, b) - this.sd(a - .05, b), this.sd(a, b + .05) - this.sd(a, b - .05)) < .085)) G.grid(1, 1, (a, b) => lay(x + a * t, z + b * t), C.slate, 0); }   // a lining just under the walls, so nothing shows through where channels meet
     const k0 = G.k.length; G.poly([[-X, -Z], [X, -Z], [X, Z], [-X, Z]], [this.pts], 0, C.cream, 6); for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] = this.top(G.p[i * 3], G.p[i * 3 + 2]); }
 }
 
@@ -231,7 +231,7 @@ function plaza() { // a street spot on two levels: stairs, handrails and banks d
 function flow() { // a hillside: a snake run winds down into a bowl, ramps lead out of it, and quarter pipes carry you back up and round
   X = 38; Z = 26; rim = 16; const k = -.07, Ym = 4.46, top = x => Ym + k * x; LOOK = { back: Ym + 5, front: Ym + 4.2, side: top(-X) + 3.4, side2: top(X) + 4.4, tilt: k, base: 2, lot: -.6 };
   const c = (x, z, r) => ({ a: [x, z], b: [x, z], r }), link = (a, b, r = 3.4) => ({ a, b, r }), out = (a, b, r = 3.4) => ({ a, b, r, out: true });
-  M.pool = new Pool({ w: 2.9, k: 5, from: [16, 8], slope: k, top, deep: x => 1.85 + (top(x) - 1.85) * ss(x, 2, 11), bumps: [{ x: 19, z: 0, h: .9, r0: 1, r1: 4.2 }],
+  M.pool = new Pool({ tile: '#33506e', w: 2.9, k: 5, from: [16, 8], slope: k, top, deep: x => 1.85 + (top(x) - 1.85) * ss(x, 2, 11), bumps: [{ x: 19, z: 0, h: .9, r0: 1, r1: 4.2 }],
     shapes: [link([-23, 3.4], [-14.5, -3.4]), link([-14.5, -3.4], [-6, 3.4]), link([-6, 3.4], [2.5, -2.6]), link([2.5, -2.6], [13, 0], 4), c(15, 0, 9), c(24, -6, 7.6), c(24, 6.5, 7.2), out([-23, 3.4], [-31.5, -2.6]), out([13, -7], [-1, -16.5]), out([13, 7], [-1, 16.5])] }); M.pool.copings();
   lay = Object.assign((x, z) => top(x), { gx: k }); const q = 1.9, W = arcUp(0, q, .8).W, cx = -36.5, cz = 24.5, R = 5.25, o = { color: C.wood2 }, E = 5;
   M.west = new Extrude(cx + W, 0, 180, R - cz, cz - R, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]); M.north = new Extrude(0, -cz + W, -90, cx + R, E, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]); M.south = new Extrude(0, cz - W, 90, -E, -cx - R, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]);
@@ -239,11 +239,60 @@ function flow() { // a hillside: a snake run winds down into a bowl, ramps lead 
   M.hipN = new Extrude(E + W, 0, 180, cz, Z, [arcUp(0, q, .8, o)]); M.hipN.lip(0); M.hipS = new Extrude(E + W, 0, 180, -Z, -cz, [arcUp(0, q, .8, o)]); M.hipS.lip(0); new Radial(E, -cz, W, 0, [arcUp(0, q, .8, o)], { dir: -1 }); new Radial(E, cz, W, 270, [arcUp(0, q, .8, o)], { dir: -1 });
   // things to hit on the way back up, and a long rail round the bowl
   M.pyramid = new Pyramid(-22, -10, -18.4, -10.4, .9, 2.7); rail('rail', [[-21, .7, -14.4], [-19.2, 1.4, -14.4], [-12.8, 1.4, -14.4], [-11, .7, -14.4]], { bent: true });
-  M.pad = box(-21, -12, 11.4, 14.6, .35, { side: C.pink }); boxEdges(-21, -12, 11.4, 14.6, .35); rail('rail', [[-22, .55, 18], [-10, .55, 18]], { bent: true });
+  M.pad = box(-21, -12, 11.4, 14.6, .35, { side: '#33506e' }); boxEdges(-21, -12, 11.4, 14.6, .35); rail('rail', [[-22, .55, 18], [-10, .55, 18]], { bent: true });
   rail('rail', bend([[9, .55, -21.5], [22, .55, -21.5], [35, .55, -14], [35, .55, 14], [22, .55, 21.5], [9, .55, 21.5]], 4), { bent: true }); lay = null;
   LETTERS = [['B', -6.2, 4.7, 3], ['A', 19, 2.6, 0], ['R', -14, 8.8, -23.8], ['K', -35.8, 9.9, 10]]; SPAWN = { x: -33.2, z: -5.6, dx: .75, dz: .66 }; MENU = { x: -28.5, z: -14.5 };
 }
-const BUILD = { city, bowl: bigBowl, pipe: halfPipe, plaza, flow };
+// quarter pipe round one end of a park (side: -1 = left, 1 = right) with round corners, coming back along the walls as far as x = E, and round hips where it stops
+function horseshoe(side, cx, cz, q, E, part, corner, deck) {
+  const R = 5.25, A = o => arcUp(0, q, .8, o), W = A().W, k = side, lo = Math.min(E, k * (cx - R)), hi = Math.max(E, k * (cx - R)), top = () => flat(q, 1.5, deck), name = k < 0 ? 'west' : 'east';
+  const end = M[name] = new Extrude(k * (cx - W), 0, k < 0 ? 180 : 0, R - cz, cz - R, [A(part), top()]), n = M[name + 'N'] = new Extrude(0, -cz + W, -90, lo, hi, [A(part), top()]), s = M[name + 'S'] = new Extrude(0, cz - W, 90, -hi, -lo, [A(part), top()]);
+  const x0 = k < 0 ? -X : cx - R, x1 = k < 0 ? -cx + R : X, a = new Radial(k * (cx - R), R - cz, R - W, k < 0 ? 180 : 270, [A(corner)], { box: [x0, x1, -Z, R - cz] }), b = new Radial(k * (cx - R), cz - R, R - W, k < 0 ? 90 : 0, [A(corner)], { box: [x0, x1, cz - R, Z] });
+  join(n.lip(0), a.lip(0), end.lip(0), b.lip(0), s.lip(0)); hips(E, -k, cz, q, corner, 'ns');
+}
+function hips(E, out, cz, q, corner, which) { // round off the end of a quarter pipe along the back (n) or front (s) wall. out: the way the open end faces
+  const A = () => arcUp(0, q, .8, corner), W = A().W, ox = E + out * W, yaw = out > 0 ? 180 : 0;
+  for (const f of which) { const z0 = f === 'n' ? -Z : cz, z1 = f === 'n' ? -cz : Z; new Extrude(ox, 0, yaw, out > 0 ? -z1 : z0, out > 0 ? -z0 : z1, [A()]).lip(0); new Radial(E, f === 'n' ? -cz : cz, W, f === 'n' ? (out > 0 ? 0 : 90) : (out > 0 ? 270 : 180), [A()], { dir: -1 }); }
+}
+function yard() { // a big open concrete park: room to push, a fun box in the middle, a lane of ledges and rails on each side, quarter pipes at both ends
+  X = 38; Z = 27; rim = 10; LOOK = { back: 5, front: 4.2, side: 5.4, base: 0, lot: -4 }; const G1 = '#8e9aa3', G2 = '#a9aea9', NAVY = '#33506e', part = { color: G1, kind: 0 }, corner = { color: '#7b8994', kind: 0 }, deck = { color: '#e6dcc6' };
+  horseshoe(-1, 36.5, 25.5, 2.25, -23, part, corner, deck); horseshoe(1, 36.5, 25.5, 2.25, 23, part, corner, deck);
+  // middle: the fun box, with a ledge and a rail over it, and two street blocks before it
+  M.fun = new Pyramid(-8.5, 8.5, -7, 7, 1.15, 3.4, { color: G2 }); M.ledge = box(-3.8, 3.8, -2.3, -1.5, 1.6, { side: C.orange }); boxEdges(-3.8, 3.8, -2.3, -1.5, 1.6, 'ns'); rail('rail', [[-8, .75, 1.9], [-5, 1.75, 1.9], [5, 1.75, 1.9], [8, .75, 1.9]], { bent: true });
+  M.seat1 = box(-20, -15.5, -5.4, -4.4, .55, { side: NAVY }); boxEdges(-20, -15.5, -5.4, -4.4, .55, 'ns'); M.seat2 = box(-20, -15.5, 4.4, 5.4, .4, { side: C.orange }); boxEdges(-20, -15.5, 4.4, 5.4, .4, 'ns');
+  M.pad = box(16.5, 24, -2.6, 2.6, .3, { side: NAVY }); boxEdges(16.5, 24, -2.6, 2.6, .3); rail('rail', [[17.5, .8, 0], [23, .8, 0]]);
+  // back lane: manual pad, a table with a hubba beside it, then a flat rail
+  M.pad2 = box(-22, -14.5, -16.6, -13, .35, { side: C.orange }); boxEdges(-22, -14.5, -16.6, -13, .35);
+  M.table = new Extrude(-7, 0, 0, -18, -13, [line(0, 1.1, 3.3, { color: G2 }), flat(1.1, 4.6, deck), line(1.1, 0, 3.3, { color: G2 })], { side: NAVY }); M.hubba = new Extrude(-7, 0, 0, -13, -12.3, [line(.45, 1.55, 3.3, { color: C.orange }), flat(1.55, 4.6, { color: C.orange }), line(1.55, .45, 3.3, { color: C.orange })], { side: NAVY }); M.hubba.side([0, 1, 2], -13); M.hubba.side([0, 1, 2], -12.3);
+  rail('rail', [[10, .5, -15.2], [19, .5, -15.2]]);
+  // front lane: up-and-over rail, a gap between two wedges, then two ledges to hop between
+  rail('rail', [[-21, .5, 15], [-18.4, 1.25, 15], [-14.6, 1.25, 15], [-12, .5, 15]], { bent: true });
+  M.gapA = new Extrude(-5.2, 0, 0, 12.4, 17.6, [line(0, 1, 3, { color: G2 })], { side: C.orange }); M.gapB = new Extrude(4.6, 0, 180, -17.6, -12.4, [line(0, 1, 3.3, { color: G2 })], { side: C.orange });
+  M.led1 = box(10, 17.5, 12.6, 13.4, .45, { side: NAVY }); boxEdges(10, 17.5, 12.6, 13.4, .45, 'ns'); M.led2 = box(14.5, 22, 16.6, 17.4, .45, { side: C.orange }); boxEdges(14.5, 22, 16.6, 17.4, .45, 'ns');
+  rail('rail', bend([[27.6, .55, -14], [29, .55, -9], [29, .55, 9], [27.6, .55, 14]]), { bent: true });
+  LETTERS = [['B', 0, 3.1, 0], ['A', -.4, 2.6, 15], ['R', 35.6, 4.1, -6], ['K', -35.6, 4.1, 10]]; SPAWN = { x: -31, z: 0, dx: 1, dz: 0 }; MENU = { x: -25.5, z: 9.6 };
+}
+function mega() { // a wooden mega park: drop in from a tower, clear the big gap, hit the next jump and fly off the tall wall at the far end
+  X = 42; Z = 23; rim = 20; LOOK = { back: 8, front: 7.2, side: 10, side2: 6.6, tilt: -.05, base: 3, lot: -.6 }; PACE = () => 1.12;
+  const T = 6, E = -31, S = '#8a5a3c', wood = (o = {}) => ({ color: C.wood, kind: 1, ...o }), pale = wood({ color: '#e6bd8c' }), side = { side: S }, slope = .6, st = 1 - Math.cos(Math.atan(slope)), foot = arcUp(0, 1, st), run = (T - 1) / slope;
+  M.tower = box(-X, E, -Z, Z, T, { ...pale, ...side }); { const h = 1.8, W = arcUp(T, h, .8).W; M.west = new Extrude(-40.5 + W, 0, 180, -Z, Z, [arcUp(T, h, .8), flat(T + h, 1.5, { color: C.orange })], side); M.west.lip(0); }
+  M.roll = new Extrude(E + run + foot.W, 0, 180, -Z, 6, [arcUp(0, 1, st), line(1, T, run, wood())], side);                                     // the big roll-in
+  M.step = new Extrude(-14, 0, 180, 6, Z, [line(0, 3, 5.6, wood()), flat(3, 6.2, pale), line(3, T, 5.2, wood())], side); M.step.side([0, 1], 6);   // or down in two steps, with rails
+  rail('rail', [[-34, T + .65, -10.5], [-31, T + .65, -10.5], [-25.8, 3.65, -10.5], [-24, 3.65, -10.5]], { bent: true }); rail('rail', [[-23, 3.65, -17], [-19.6, 3.65, -17], [-14, .65, -17], [-11.5, .65, -17]], { bent: true });
+  // middle: the big gap. The back half has a bridge across it
+  const H = 2.2, K = arcUp(0, H, 1 - Math.cos(Math.PI / 6)), x0 = -14.6, x1 = x0 + K.W, x2 = x1 + 6.2; M.kick = new Extrude(x0, 0, 0, -6, 6, [arcUp(0, H, 1 - Math.cos(Math.PI / 6))], side); M.bridge = box(x1, x2, -6, -2.2, H, { ...pale, ...side }); rail('ledge', [[x1, H, -2.2], [x2, H, -2.2]]); rail('rail', [[x1 - .4, H + .55, -4.2], [x2 + 1.2, H + .55, -4.2], [x2 + 6.4, .75, -4.2]], { bent: true });
+  M.land = new Extrude(x2, 0, 0, -6, 6, [flat(H, 1.2, pale), line(H, 0, 5.6, wood())], side);
+  M.jump2 = new Extrude(13.4, 0, 0, -6, 6, [line(0, 1.5, 4, wood()), flat(1.5, 3.4, pale), line(1.5, 0, 4, wood())], side); M.jump2.side([0, 1, 2], -6); M.jump2.side([0, 1, 2], 6);
+  { const h = 4.8, W = arcUp(0, h, .85).W; M.big = new Extrude(40.2 - W, 0, 0, -Z, Z, [arcUp(0, h, .85), flat(h, 1.8, { color: C.orange })], side); M.big.lip(0); }   // the tall wall
+  // back lane: two quarter pipes back to back, then a table with a rail
+  M.spine = new Extrude(.6, 0, 0, -19.4, -9.6, [arcUp(0, 2.4, .8), flat(2.4, 1.2, { color: C.orange }), arcDown(0, 2.4, .8)], side); M.spine.lip(0); M.spine.start(2);
+  M.table = new Extrude(15, 0, 0, -17.4, -11.6, [line(0, 1.2, 3.4, wood()), flat(1.2, 4, pale), line(1.2, 0, 3.4, wood())], side); M.table.side([0, 1, 2], -17.4); M.table.side([0, 1, 2], -11.6); rail('rail', [[15.4, .8, -14.5], [18.2, 1.8, -14.5], [22.6, 1.8, -14.5], [25.4, .8, -14.5]], { bent: true });
+  // front lane: a small jump, a bigger jump, and a long quarter pipe on the wall
+  M.jumpA = new Extrude(-12.5, 0, 0, 9, 15, [line(0, 1.1, 3.2, wood()), flat(1.1, 2.4, pale), line(1.1, 0, 3.2, wood())], side); M.jumpB = new Extrude(4.2, 0, 0, 9, 15, [line(0, 1.7, 4.2, wood()), flat(1.7, 3, pale), line(1.7, 0, 4.4, wood())], side); for (const j of [M.jumpA, M.jumpB]) { j.side([0, 1, 2], 9); j.side([0, 1, 2], 15); }
+  { const q = 2.25, cz = 21.5, W = arcUp(0, q, .8).W, o = { color: C.wood2 }; M.south = new Extrude(0, cz - W, 90, -26, 11, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })], side); M.south.lip(0); hips(26, 1, cz, q, o, 's'); hips(-11, -1, cz, q, o, 's'); }
+  LETTERS = [['B', x1 + 3.4, 4.5, 1.4], ['A', 4.4, 4.3, -14.5], ['R', 39.4, 6.2, -9], ['K', 9.8, 3.7, 12]]; SPAWN = { x: -36, z: 0, dx: 1, dz: 0 }; MENU = { x: 30, z: 3 };
+}
+const BUILD = { city, bowl: bigBowl, pipe: halfPipe, plaza, flow, yard, mega };
 export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = 0; for (const k in M) delete M[k]; PACE = lay = null; BUILD[parkId](); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
 /* ---------- height lookup: o = { h, gx, gz, nx, ny, nz, kind } ---------- */
@@ -260,6 +309,7 @@ export const wallTop = (x, z) => Math.abs(x) >= X || Math.abs(z) >= Z ? wallH(x,
 /* ---------- drawing ---------- */
 export function buildPark() {
   const G = new Geo(); features.forEach(f => { const k0 = G.k.length; f.mesh(G); if (f.base) for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] += f.base(G.p[i * 3], G.p[i * 3 + 2]); });
+  if (parkId === 'yard' || parkId === 'mega') G.grid(1, 1, (a, b) => ({ p: [-X + a * 2 * X, 0, -Z + b * 2 * Z], n: [0, 1, 0], u: -X + a * 2 * X, v: -Z + b * 2 * Z }), C.floor, 6);
   if (parkId === 'plaza') G.grid(1, 1, (a, b) => ({ p: [-12 + a * (X + 12), 0, -Z + b * 2 * Z], n: [0, 1, 0], u: -12 + a * (X + 12), v: -Z + b * 2 * Z }), C.floor, 6);
   if (parkId === 'city') { G.grid(1, 1, (a, b) => ({ p: [-3 + a * 36, 0, -Z + b * 48], n: [0, 1, 0], u: -3 + a * 36, v: -Z + b * 48 }), C.floor, 6); G.grid(1, 1, (a, b) => ({ p: [-X + a * 30, 0, -5 + b * 29], n: [0, 1, 0], u: -X + a * 30, v: -5 + b * 29 }), C.floor, 6); }
   for (const r of rails) { const post = (x, y, z) => G.tube([[x, heightAt(x, z), z], [x, y, z]], .045, C.ink);
@@ -268,11 +318,15 @@ export function buildPark() {
   const fence = (pts, h) => { G.tube(pts.map(p => [p[0], p[1] + h, p[2]]), .035, C.steel); G.tube(pts.map(p => [p[0], p[1] + h * .55, p[2]]), .025, C.steel); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.1)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n; G.tube([[x, a[1], z], [x, a[1] + h, z]], .025, C.steel, false, 5); } } };
   if (parkId === 'city') { fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95); } if (parkId === 'pipe') for (const k of [-1, 1]) fence(Array.from({ length: 21 }, (_, i) => { const z = (-1 + i / 10) * (Z - .1); return [k * (X - .15), M.pipe.H(z), z]; }), .95);
   // brick walls round the park, taller at the back
-  const wall = (o, a, n) => { const [x0, , z0] = o, L = Math.hypot(...a), H = t => wallH(o[0] + a[0] * t - n[0], o[2] + a[2] * t - n[2]), h0 = H(0), h1 = H(1); G.grid(1, 1, (s, t) => { const h = h0 + (h1 - h0) * s; return { p: [x0 + a[0] * s, h * t, z0 + a[2] * s], n, e: [s * L, (1 - s) * L, t * h, (1 - t) * h], u: s * L, v: t * h }; }, C.brick, 2);
+  const wall = (o, a, n) => { const [x0, , z0] = o, L = Math.hypot(...a), H = t => wallH(o[0] + a[0] * t - n[0], o[2] + a[2] * t - n[2]), h0 = H(0), h1 = H(1); G.grid(1, 1, (s, t) => { const h = h0 + (h1 - h0) * s; return { p: [x0 + a[0] * s, h * t, z0 + a[2] * s], n, e: [s * L, (1 - s) * L, t * h, (1 - t) * h], u: s * L, v: t * h }; }, ...(parkId === 'mega' ? ['#a8714a', 1] : [C.brick, 2]));   // a plank fence round the wooden park
+   
     G.add(new T.BoxGeometry(L + .5, .22, .55), new T.Matrix4().makeRotationY(-Math.atan2(a[2], a[0])).multiply(new T.Matrix4().makeRotationZ(Math.atan2(h1 - h0, L))).setPosition(x0 + a[0] / 2 - n[0] * .2, (h0 + h1) / 2 + .1, z0 + a[2] / 2 - n[2] * .2), C.cream, 0); };
   const L = LOOK, w = 2 * X, dp = 2 * Z; wall([-X, 0, -Z], [w, 0, 0], [0, 0, 1]); wall([-X, 0, Z], [w, 0, 0], [0, 0, -1]); wall([-X, 0, -Z], [0, 0, dp], [1, 0, 0]); wall([X, 0, -Z], [0, 0, dp], [-1, 0, 0]);
   if (parkId === 'plaza') { const x = X + 5.5, z = 0, R = '#ff3b5c', Y2 = '#ffb02e', put = (g, X0, y, Z0, c, m = new T.Matrix4()) => G.add(g, m.setPosition(X0, y, Z0), c, 3); put(new T.CylinderGeometry(3.2, 3.2, .9, 20), x, .45, z, '#d81f45'); put(new T.CylinderGeometry(2.3, 2.5, 9, 20), x, 5, z, R); put(new T.CylinderGeometry(2.9, 2.9, .8, 20), x, 9.4, z, '#d81f45'); put(new T.SphereGeometry(2.4, 20, 10, 0, 6.3, 0, 1.6), x, 9.7, z, R); put(new T.CylinderGeometry(.6, .8, 1.1, 8), x, 12.5, z, Y2);
     put(new T.CylinderGeometry(1.25, 1.25, 1.2, 14), x - 2.6, 7.2, z, Y2, new T.Matrix4().makeRotationZ(Math.PI / 2)); put(new T.CylinderGeometry(.5, .5, .5, 6), x - 3.3, 7.2, z, C.ink, new T.Matrix4().makeRotationZ(Math.PI / 2)); for (const k of [-1, 1]) put(new T.CylinderGeometry(.95, .95, 1.4, 12), x, 7.2, k * 2.7, Y2, new T.Matrix4().makeRotationX(Math.PI / 2)); }   // the giant hydrant behind the low end
+  const put = (g, x, y, z, c, m = new T.Matrix4()) => G.add(g, m.setPosition(x, y, z), c, 3);
+  if (parkId === 'yard') { const x = X + 7, c = '#f6ead2'; put(new T.CylinderGeometry(1.1, 1.1, 14, 16), x, 11, 0, c, new T.Matrix4().makeRotationX(1.25)); for (const k of [-1, 1]) for (const j of [-1, 1]) put(new T.SphereGeometry(2.1, 18, 12), x, 11 + k * 2.3 + j * 1.45, k * 6.9 - j * .55, c); for (const k of [-1, 1]) put(new T.CylinderGeometry(.35, .45, 9.5, 10), x, 4.7, k * 2.4, C.ink); }   // a giant bone over the far wall
+  if (parkId === 'mega') { const x = X + 9, w = 14, h = 14, g = new T.CylinderGeometry(w * .72, w * .72, 9, 3); put(new T.BoxGeometry(8, h, w), x, h / 2, 0, '#c0392b'); put(new T.BoxGeometry(.2, 8, 5), x - 4.05, 7, 0, C.ink); put(new T.CylinderGeometry(2.5, 2.5, .2, 24), x - 4.05, 11, 0, C.ink, new T.Matrix4().makeRotationZ(Math.PI / 2)); put(g, x, h + 4.6, 0, '#5b3a2b', new T.Matrix4().makeRotationZ(Math.PI / 2).multiply(new T.Matrix4().makeRotationY(Math.PI / 2))); }   // a giant dog house past the tall wall
   // light poles, trees, buildings and small props outside the riding area
   const at = (x, y, z, ry = 0, s = 1) => new T.Matrix4().makeRotationY(ry).scale(new T.Vector3(s, s, s)).setPosition(x, y, z);
   const zl = Z + 1.5, xl = X * .72, by = L.base, ty = by + 11; for (const [x, z] of parkId === 'pipe' ? [[-xl, -zl], [xl, -zl], [-xl, zl], [xl, zl]] : [[-xl, -zl], [0, -zl], [xl * .92, -zl], [-xl, zl], [2, zl], [xl, zl]]) { G.tube([[x, 0, z], [x, ty, z]], .13, C.ink); G.tube([[x, ty, z], [x, ty + .2, z - Math.sign(z) * 1.6]], .08, C.ink); G.add(new T.BoxGeometry(1.2, .25, .6), at(x, ty + .15, z - Math.sign(z) * 1.8), C.yellow, 3); }

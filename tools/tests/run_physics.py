@@ -1,4 +1,4 @@
-"""Physics checks in a real browser. Needs: pip install playwright, and the server running (PLAY.bat).   python run_physics.py moves|jax|judge [url] [city|bowl|pipe|plaza|flow]   (moves is for city)"""
+"""Physics checks in a real browser. Needs: pip install playwright, and the server running (PLAY.bat).   python run_physics.py moves|jax|judge [url] [city|bowl|pipe|plaza|flow|yard|mega]   (moves is for city)"""
 import sys, os, json
 from playwright.sync_api import sync_playwright
 what = sys.argv[1]; url = sys.argv[2] if len(sys.argv) > 2 else 'http://localhost:8080/'
