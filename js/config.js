@@ -21,7 +21,7 @@ export const CFG = {
   ranks: [[90000, 'Best in Show'], [25000, 'Very Good Boy'], [0, 'Good Boy']],
 
   camera: { fov: 64, dist: 4.5, height: 2.05, look: .9, follow: 3.6, airFollow: 1.5,
-            zooms: [['far', 1], ['close', 1.2], ['closer', 1.4], ['closest', 1.65]], zoomPhone: 1, zoomComputer: 0 },   // how much bigger the dog looks, and which one each device starts on
+            zooms: [['far', 1], ['close', 1.2], ['closer', 1.4], ['closest', 1.65]], zoomPhone: 3, zoomComputer: 0 },   // how much bigger the dog looks, and which one each device starts on
   quality: { goodMs: 18.5, checkEvery: 1.6, levels: [ { ratio: 2, outline: true }, { ratio: 1.5, outline: true }, { ratio: 1.15, outline: true }, { ratio: .85, outline: false }, { ratio: .65, outline: false } ] }
 };
 

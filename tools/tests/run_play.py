@@ -61,10 +61,10 @@ with sync_playwright() as p:
         small = ev("[...document.querySelectorAll('.screen:not([hidden]) button')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent,r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth]}).filter(x=>!x[1])"); ok('all pause buttons on screen', not small, small)
         ev('SKATE.begin(true)'); pg.wait_for_timeout(400); place(-1, 9, 1, 0, 8); pg.tap('#pauseBtn'); pg.wait_for_timeout(200); size = "(()=>{SKATE.cam.updateMatrixWorld();const a=SKATE.sk.pos.clone();return 1/a.distanceTo(SKATE.cam.position)})()"; got = [pg.inner_text('#zoomBtn')]; shot('pause')
         for _ in range(4): pg.tap('#zoomBtn'); got.append(pg.inner_text('#zoomBtn'))
-        ok('phone starts close, zoom button cycles', got == ['Zoom: close', 'Zoom: closer', 'Zoom: closest', 'Zoom: far', 'Zoom: close'], got); sz = []
+        ok('phone starts closest, zoom button cycles', got == ['Zoom: closest', 'Zoom: far', 'Zoom: close', 'Zoom: closer', 'Zoom: closest'], got); sz = []
         for z in range(4): pg.tap('#zoomBtn'); sz.append(round(ev(size), 3))
-        far = sz[2]; ok('close view is at least 15% bigger', sz[3] / far >= 1.15, [round(v / far, 2) for v in sz]); ok('zoom remembered', ev("JSON.parse(localStorage.getItem('jax-judge-skate-prefs-v1')).zoom") == 1)
-        for z in (1, 2, 3):
+        far = sz[0]; ok('close view is at least 15% bigger', sz[1] / far >= 1.15, [round(v / far, 2) for v in sz]); ok('zoom remembered', ev("JSON.parse(localStorage.getItem('jax-judge-skate-prefs-v1')).zoom") == 3)
+        for z in (3, 0, 1):
             ev('SKATE.begin(true)'); pg.wait_for_timeout(1100); shot(f'zoom{z}'); pg.tap('#pauseBtn'); pg.wait_for_timeout(150); pg.tap('#zoomBtn')
         for w, h in ((667, 375), (932, 430), (1180, 820)):
             pg.set_viewport_size({'width': w, 'height': h}); bad = []

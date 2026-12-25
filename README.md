@@ -29,7 +29,7 @@ Hold left or right in the air to spin. Hold down to brake. Hold up as you leave 
 ## Changing how it feels
 Speed, gravity, pop, spin, balance, scoring and camera are all in `js/config.js`. Change a number, save, refresh.
 
-The pause menu has a Zoom button that brings the camera closer to your dog. Phones start one step closer.
+The pause menu has a Zoom button that brings the camera closer to your dog. Phones start on the closest view.
 
 ## Files
 - `js/` game code: `park.js` (map), `skater.js` (physics), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
