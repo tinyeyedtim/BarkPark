@@ -38,6 +38,8 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 
 The Controls screen in the game lists every trick for whatever you are playing on. During a manual, two trick buttons in a row do another trick. In a grind, two different ones change the grind. Fill the Zoomies meter for specials.
 
+Grinding the top edge of a ramp or bowl: tip toward the ramp and you drop back in with your combo alive, tip toward the deck and you bail. Lip tricks work the same way with an up-and-down meter, where down is the ramp. Check with `tools/tests/run_edges.py`.
+
 Phones can switch between Buttons and Minimal, and change button size and see-through, in Settings. Controller pictures can be set to Xbox or PlayStation there too.
 
 ## Changing how it feels

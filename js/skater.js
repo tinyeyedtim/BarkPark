@@ -98,7 +98,7 @@ export class Skater {
   stepAir(dt, inp) {
     const v = this.vel, p = this.pos, A = CFG.air; this.airT += dt; v.y -= CFG.gravity * dt;
     // spin
-    this.steerT = Math.abs(inp.x) > .35 ? this.steerT + dt : 0; let rate = 0;
+    const V0 = this.vert; if (V0?.held && (Math.abs(inp.x) < .25 || Math.sign(inp.x) !== V0.held)) V0.held = 0; this.steerT = Math.abs(inp.x) > .35 && !V0?.held ? this.steerT + dt : 0; let rate = 0;
     if (inp.fast) { this.steerT = 1; rate = inp.fast * A.spin * A.fast * this.dog.spin; }
     else if (this.steerT > A.spinDelay) rate = inp.x * A.spin * this.dog.spin;
     else if (this.vert && Math.abs(this.spun) < 20) rate = 180 / Math.max(.3, this.vert.time * .92) * (Math.abs(this.spin) < 180 ? 1 : 0);
@@ -155,8 +155,16 @@ export class Skater {
   stepGrind(dt, inp) {
     const g = this.g, r = g.r; g.t += dt; g.at += g.speed * g.sign * dt; g.speed = clamp(g.speed - g.dir.y * CFG.gravity * .5 * dt - g.speed * .03 * dt, 4, CFG.speed.max);
     if (r.closed) g.at = (g.at + r.len) % r.len; else if (g.at < 0 || g.at > r.len) { g.at = clamp(g.at, 0, r.len); this.railPoint(g); this.exitGrind(); return; }
-    this.railPoint(g); if (!this.balance(dt, inp.x, CFG.grind, inp.keyX)) { this.endGrind(); this.vel.copy(g.dir).multiplyScalar(g.speed * .5); this.mode = 'air'; this.airT = 0; return this.bail(); }
+    this.railPoint(g); const ok = this.balance(dt, inp.x, CFG.grind, inp.keyX), side = Math.sign(this.bal); if (Math.abs(this.bal) > .985 && this.rampBeside(g, side)) return this.dropOff(side, inp);
+    if (!ok) { const deck = this.rampBeside(g, -side); this.endGrind(); c.crossVectors(g.dir, UP).normalize(); this.vel.copy(g.dir).multiplyScalar(g.speed * .5); if (deck) this.vel.addScaledVector(c, side * 1.5); this.mode = 'air'; this.airT = 0; return this.bail(); }
   }
+  rampBeside(g, side) { // is there a ramp to roll into on this side of the edge? side: 1 right, -1 left
+    if (g.r.kind !== 'coping') return false; c.crossVectors(g.dir, UP).normalize(); const p = this.pos, h = d => { ground(p.x + c.x * side * d, p.z + c.z * side * d, q2); return q2.h; }, near = h(.12), far = h(.9); return p.y - far > .35 && near - far > .15; }   // a plain drop is already at the bottom close by
+  dropOff(side, inp) { // tipped toward the ramp: fall back into it and ride on, combo alive
+    const g = this.g, p = this.pos; c.crossVectors(g.dir, UP).setY(0).normalize().multiplyScalar(side); const ix = c.x, iz = c.z, r = g.r, to = g.at + g.speed * g.sign * .35, d = r.closed ? (to + r.len) % r.len : clamp(to, 0, r.len), s = r.segs.find(s => d <= s.s + s.L + 1e-6) || r.segs[r.segs.length - 1], k = clamp((d - s.s) / s.L, 0, 1), push = CFG.grind.dropIn + Math.max(0, (s.a[0] + (s.b[0] - s.a[0]) * k - p.x) * ix + (s.a[2] + (s.b[2] - s.a[2]) * k - p.z) * iz) / .35;   // push: extra where the edge curves inward, so you never fly over the deck
+    this.endGrind(); this.mode = 'air'; this.airT = 0; this.popped = this.nollie = false; this.spin = 180; this.spun = this.steerT = this.coyote = 0; this.grindCool = .5; this.grindWant = 0; this.queue = this.btn = null; this.charge = -1;
+    p.x += ix * .2; p.z += iz * .2; this.vel.copy(g.dir).multiplyScalar(g.speed * .8); this.vel.x += ix * push; this.vel.z += iz * push; this.vel.y = Math.min(this.vel.y, 0) + 1;
+    this.up.set(ix, .25, iz).normalize(); this.f.copy(g.dir).addScaledVector(UP, -.5); this.f.addScaledVector(this.up, -this.f.dot(this.up)).normalize(); this.vert = { ox: -ix, oz: -iz, y: p.y, n: this.up.clone(), time: .3, held: Math.sign(inp.x) }; this.on('air', { popped: false }); }   // held: the push that tipped the meter is not a spin
   railPoint(g) { const s = g.r.segs.find(s => g.at <= s.s + s.L + 1e-6) || g.r.segs[g.r.segs.length - 1], t = clamp((g.at - s.s) / s.L, 0, 1); a.set(s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t + .05, s.a[2] + (s.b[2] - s.a[2]) * t);
     const k = Math.min(1, g.t / .13); this.pos.copy(g.from).lerp(a, k); this.pos.y += Math.sin(k * Math.PI) * (g.from.y < a.y - .2 ? .35 : .05); g.dir.fromArray(s.d).multiplyScalar(g.sign); this.vel.copy(g.dir).multiplyScalar(g.speed); this.f.lerp(g.dir, .15).normalize(); c.copy(g.dir).multiplyScalar(-g.dir.y).add(UP).normalize(); this.up.lerp(c, .15).normalize(); this.n.copy(UP); }
   regrind(inp) { // two different trick buttons in a row: swap to another grind
@@ -185,9 +193,10 @@ export class Skater {
   startLip(hit, inp) {
     const { r, s, t } = hit, k = t / s.L; if (this.flip) this.landFlip(); if (this.grab) { this.grab = null; this.combo.endHold(); } let ox, oz; if (this.vert || (!this.grounded && this.over)) ({ ox, oz } = this.vert || this.over); else { const l = Math.hypot(this.n.x, this.n.z) || 1; ox = -this.n.x / l; oz = -this.n.z / l; }
     const now = dir8(0, inp.y, .4), def = LIPS[now === 'none' ? this.grindDir : now] || LIPS.none; this.lip = { r, def, ox, oz, t: 0, from: this.pos.clone(), at: V(s.a[0] + (s.b[0] - s.a[0]) * k, s.a[1] + (s.b[1] - s.a[1]) * k + .05, s.a[2] + (s.b[2] - s.a[2]) * k) };
-    this.mode = 'lip'; this.vert = null; this.grindWant = 0; this.queue = null; this.charge = -1; this.spin = this.spun = 0; this.vel.set(0, 0, 0); this.steady(inp.x); this.combo.hold(def.name, CFG.score.lipStart); this.on('lip', {}); }
+    this.mode = 'lip'; this.vert = null; this.grindWant = 0; this.queue = null; this.charge = -1; this.spin = this.spun = 0; this.vel.set(0, 0, 0); this.steady(inp.y); this.combo.hold(def.name, CFG.score.lipStart); this.on('lip', {}); }
   stepLip(dt, inp) { const l = this.lip; l.t += dt; this.pos.copy(l.from).lerp(l.at, Math.min(1, l.t / .12)); this.up.lerp(UP, 1 - Math.exp(-16 * dt)).normalize(); c.set(l.ox, 0, l.oz); this.f.lerp(c, 1 - Math.exp(-16 * dt)).normalize(); this.n.copy(UP);
-    if (!this.balance(dt, inp.x, CFG.lip, inp.keyX)) { this.pos.x -= l.ox * .3; this.pos.z -= l.oz * .3; this.combo.endHold(); this.lip = null; this.vel.set(-l.ox * 2, 1, -l.oz * 2); return this.bail(); }
+    const ok = this.balance(dt, inp.y, CFG.lip, inp.keyY); if (this.bal < -.985) return this.dropIn(false);   // needle down is toward the ramp, up is toward the deck
+    if (!ok) { this.pos.x += l.ox * .3; this.pos.z += l.oz * .3; this.combo.endHold(); this.lip = null; this.vel.set(l.ox * 2, 1, l.oz * 2); return this.bail(); }
     if ((!inp.hold && l.t > CFG.lip.min) || l.t > CFG.lip.max) this.dropIn(false); }
   dropIn(pop) { const l = this.lip, p = this.pos, up = pop ? 5 : 2; this.lip = null; this.combo.endHold(); this.mode = 'air'; this.airT = 0; this.popped = pop; this.nollie = false; this.spin = 180; this.spun = 0; this.steerT = 0; this.coyote = 0; this.grindCool = .5; this.charge = -1; p.x -= l.ox * .2; p.z -= l.oz * .2; p.y += .05;
     this.vel.set(-l.ox * .7, up, -l.oz * .7); this.up.set(-l.ox, .25, -l.oz).normalize(); this.f.set(0, -1, 0).addScaledVector(this.up, this.up.y).normalize(); this.vert = { ox: l.ox, oz: l.oz, y: l.at.y, n: this.up.clone(), time: 2 * up / CFG.gravity }; if (pop) this.on('pop', { k: .3 }); this.on('air', { popped: pop }); }
