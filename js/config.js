@@ -33,7 +33,14 @@ export const CFG = {
   quality: { goodMs: 18.5, checkEvery: 1.6, levels: [ { ratio: 2, outline: true }, { ratio: 1.5, outline: true }, { ratio: 1.15, outline: true }, { ratio: .85, outline: false }, { ratio: .65, outline: false } ] }
 };
 
+// Stats go from 1 to 5. speed: top speed. spin: turning in the air and flip speed. balance: how calm the meters are.
+const RIDE = { speed: [.86, .9, .95, 1, 1.065, 1.13], spin: [.8, .86, .93, 1, 1.14, 1.28], flip: [.85, .9, .95, 1, 1.12, 1.25], balance: [1.4, 1.3, 1.15, 1, .84, .68] };
+const ride = (Speed, Spin, Balance) => ({ speed: RIDE.speed[Speed], spin: RIDE.spin[Spin], flip: RIDE.flip[Spin], balance: RIDE.balance[Balance], stats: { Speed, Spin, Balance } });
+// trick: this dog's own special (its look is in dog.js). bark: how high the voice is. star: always loaded. The others load the first time they are picked.
 export const DOGS = {
-  jax:   { name: 'Jax',   file: 'assets/jax.glb',   scale: 1.62, speed: 1,    spin: 1.28, flip: 1.25, balance: 1,   color: '#19a7ff', color2: '#ffd23e', line: 'Frisbee champion of the world', stats: { Speed: 3, Spin: 5, Balance: 3 } },
-  judge: { name: 'Judge', file: 'assets/judge.glb', scale: 1.82, speed: 1.13, spin: 1,    flip: 1,    balance: .68, color: '#ff3b5c', color2: '#c6ff3d', line: 'Home run hitter, very smooth', stats: { Speed: 5, Spin: 3, Balance: 5 } }
+  jax:   { name: 'Jax',   star: true, file: 'assets/jax.glb',   scale: 1.62, ...ride(5, 5, 5), bark: 1.25, color: '#19a7ff', color2: '#ffd23e', line: 'Frisbee champion of the world', trick: { name: 'Frisbee Legend', pose: 'frisbee' } },
+  judge: { name: 'Judge', star: true, file: 'assets/judge.glb', scale: 1.82, ...ride(5, 3, 5), bark: .8, color: '#ff3b5c', color2: '#c6ff3d', line: 'Home run hitter, very smooth', trick: { name: 'Home Run', pose: 'homerun' } },
+  husky: { name: 'Husky', file: 'assets/breeds/husky.glb', scale: 1.7, ...ride(5, 3, 3), bark: .9, howl: true, color: '#3f7fb5', color2: '#8fd3f0', line: 'Born to pull, happy to push', trick: { name: 'Howl at the Moon', pose: 'howl' } },
+  beagle: { name: 'Beagle', file: 'assets/breeds/beagle.glb', scale: 1.55, ...ride(3, 4, 4), bark: 1.05, color: '#e8622a', color2: '#ffd23e', line: 'Follows the nose, finds the line', trick: { name: 'On the Scent', pose: 'scent' } },
+  dachshund: { name: 'Dachshund', file: 'assets/breeds/dachshund.glb', scale: 1.42, ...ride(2, 4, 5), bark: 1.5, color: '#f0b33a', color2: '#d23b2f', line: 'Long, low and hard to knock over', trick: { name: 'Hot Dog', pose: 'hotdog' } }
 };

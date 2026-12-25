@@ -2,7 +2,7 @@
 import sys, json
 from playwright.sync_api import sync_playwright
 dog = sys.argv[1]; url = sys.argv[2] if len(sys.argv) > 2 else 'http://localhost:8080/'
-JS = '''async dog => { const { heightAt } = await import('./js/park.js'); const S = SKATE, { sk, cam } = S; S.show('select'); document.querySelector(`.dog[data-dog=${dog}]`).click(); S.begin(true); await new Promise(r => setTimeout(r, 800)); let i = 0;
+JS = '''async dog => { const { heightAt } = await import('./js/park.js'); const S = SKATE, { sk, cam } = S; S.show('select'); document.querySelector(`[data-dog=${dog}]`).click(); while (!S.views[dog]?.root.visible) await new Promise(r => setTimeout(r, 50)); S.begin(true); await new Promise(r => setTimeout(r, 800)); let i = 0;
  S.auto.fn = (s, I) => { if (i++ % 40) return; const q = Math.random(); I.events.length = 0; S.want = { x: q < .4 ? 0 : q < .7 ? -1 : 1, y: Math.random() < .25 ? 1 : 0 }; if (Math.random() < .25) I.events.push({ type: 'grind' }); if (Math.random() < .35) { s.charge = .5; I.events.push({ type: 'ollie' }); } if (s.mode === 'air' && s.vel.y > 3 && Math.random() < .5) I.events.push({ type: 'flip', dir: 'left' }); };
  const old = S.auto.fn; S.auto.fn = (s, I) => { old(s, I); I.x = S.want.x; I.y = S.want.y; };
  const r = { frames: 0, offscreen: 0, inside: 0, hidden: 0, where: [] }, t0 = performance.now(); let n = 0;

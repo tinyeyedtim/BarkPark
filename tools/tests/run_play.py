@@ -72,7 +72,7 @@ with sync_playwright() as p:
         ok('Minimal is mentioned once, after a few runs', sum(seen) == 1 and not seen[0], seen); pg.keyboard.press('KeyB'); pg.wait_for_timeout(100); ok('buttons hide when a keyboard is used', not pg.is_visible('#bOllie') and 'K or Space' in pg.inner_text('#tips'), pg.inner_text('#tips')); dn(1, 150, 250); up(1); pg.wait_for_timeout(80); ok('and come back with a touch', pg.is_visible('#bOllie')); bad = []
         for w, h in ((844, 390), (667, 375), (932, 430), (740, 360), (1180, 820)):
             pg.set_viewport_size({'width': w, 'height': h})
-            for n in ('title', 'select', 'help', 'settings', 'pause', 'results', 'scores'): ev('n=>SKATE.show(n)', n); bad += ev("n=>{const V=[...document.querySelectorAll('.screen:not([hidden]) button')].filter(b=>b.offsetParent),R=V.map(b=>b.getBoundingClientRect());return V.filter((b,i)=>{const r=R[i];return r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||R.some((q,j)=>j!==i&&!V[i].closest('.cols')&&r.left<q.right-3&&r.right>q.left+3&&r.top<q.bottom-3&&r.bottom>q.top+3)}).map(b=>n+':'+b.textContent.slice(0,16))}", f'{n}'); n == 'select' and shot(f'select_{w}'); n == 'title' and shot(f'title_{w}'); n == 'help' and shot(f'help_{w}')
+            for n in ('title', 'select', 'breeds', 'help', 'settings', 'pause', 'results', 'scores'): ev('n=>SKATE.show(n)', n); bad += ev("n=>{const V=[...document.querySelectorAll('.screen:not([hidden]) button')].filter(b=>b.offsetParent),R=V.map(b=>b.getBoundingClientRect());return V.filter((b,i)=>{const r=R[i];return r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth||R.some((q,j)=>j!==i&&!V[i].closest('.cols')&&r.left<q.right-3&&r.right>q.left+3&&r.top<q.bottom-3&&r.bottom>q.top+3)}).map(b=>n+':'+b.textContent.slice(0,16))}", f'{n}'); n == 'select' and shot(f'select_{w}'); n == 'breeds' and (pg.wait_for_timeout(400), shot(f'breeds_{w}')); n == 'title' and shot(f'title_{w}'); n == 'help' and shot(f'help_{w}')
         ok('every menu button fits and none overlap', not bad, bad)
     elif phone:
         shot('title'); start(); c = ctx.new_cdp_session(pg); pts = {}
@@ -105,7 +105,7 @@ with sync_playwright() as p:
             ev('SKATE.begin(true)'); pg.wait_for_timeout(1100); shot(f'zoom{z}'); pg.tap('#pauseBtn'); pg.wait_for_timeout(150); pg.tap('#zoomBtn')
         for w, h in ((667, 375), (932, 430), (1180, 820)):
             pg.set_viewport_size({'width': w, 'height': h}); bad = []
-            for n in ('title', 'select', 'help', 'pause', 'results', 'scores'): ev('n=>SKATE.show(n)', n); bad += ev("n=>[...document.querySelectorAll('.screen:not([hidden]) button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)}).map(b=>n+':'+b.textContent)", n)
+            for n in ('title', 'select', 'breeds', 'help', 'pause', 'results', 'scores'): ev('n=>SKATE.show(n)', n); bad += ev("n=>[...document.querySelectorAll('.screen:not([hidden]) button')].filter(b=>{const r=b.getBoundingClientRect();return r.width&&(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)}).map(b=>n+':'+b.textContent)", n)
             ok(f'all buttons fit at {w}x{h}', not bad, bad)
         ev('SKATE.begin(true)')
         pg.set_viewport_size({'width': 390, 'height': 844}); pg.wait_for_timeout(200); ok('asks to turn the phone', pg.is_visible('#rotate')); ok('turning upright pauses', ev('SKATE.state') == 'paused'); shot('portrait')

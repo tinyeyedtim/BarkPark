@@ -62,6 +62,7 @@ export const MOVES = { nollie: 'Snoot Pop', revert: 'U-Turn', wallride: 'Fence R
 export const SPECIALS = {
   flip:  { name: 'Full Zoomies',      seq: ['up', 'down'],    pts: 1500, roll: -2, yaw: 1, time: 1.75, pose: 'zoomies' },
   grab:  { name: 'Best in Show',      seq: ['down', 'up'],    pose: 'show', k: 5 },
+  own:   { seq: ['left', 'right'], k: 6 },   // every dog's own one, with the grab button. Its name and pose are in DOGS in config.js
   grind: { name: "Who's a Good Boy",  seq: ['left', 'right'], pose: 'goodboy', k: 3.5 }
 };
 

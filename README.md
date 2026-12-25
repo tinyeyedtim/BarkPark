@@ -1,6 +1,6 @@
 # Jax & Judge: Bark Park
 
-A quick arcade skateboarding game starring two very good dogs. Runs in any modern browser on a computer or phone.
+A quick arcade skateboarding game starring very good dogs. Runs in any modern browser on a computer or phone.
 
 **Play now: https://tinyeyedtim.github.io/BarkPark/**
 
@@ -20,6 +20,16 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 - **Zoomie Run**: a snake run downhill into a bowl, with ramps and quarter pipes that carry you round again
 - **The Bone Yard**: a big open concrete park with a fun box in the middle, ledges, rails and a wedge gap down the sides, and quarter pipes at both ends
 - **Mega Woof**: a wooden mega park. Drop in from the tower, clear the gap (or take the bridge), hit the next jump and fly off the tall wall
+
+## Dogs
+Each has its own speed, spin and balance, and its own special: with a full Zoomies meter, in the air, press left, right, then grab.
+- **Jax**: Frisbee Legend
+- **Judge**: Home Run
+- **Husky**: Howl at the Moon
+- **Beagle**: On the Scent
+- **Dachshund**: Hot Dog
+
+Jax and Judge are always loaded. The breeds are under "More dogs" and load (about half a megabyte each) the first time they are picked.
 
 ## Controls
 | Move | Keyboard | Controller (Xbox / PS) | Phone buttons | Phone Minimal |
@@ -52,7 +62,8 @@ The pause menu has a Zoom button that brings the camera closer to your dog. Phon
 ## Files
 - `js/` game code: `park.js` (map), `skater.js` (physics), `tricks.js` (trick names), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
 - To add a park: write its layout function in `js/park.js`, its murals in `DECOR` in `js/art.js`, and its name in `PARKS`
-- `assets/` the two dog models; `fonts/` two open fonts; `lib/` Three.js
+- To add a dog: export its model with `tools/export_breeds.py` and add it to `DOGS` in `js/config.js`; its special's pose and props are in `js/dog.js`. Check with `tools/tests/run_dogs.py`. Do not list breed files in `sw.js`
+- `assets/` the dog models (`breeds/` holds the ones loaded when picked); `fonts/` two open fonts; `lib/` Three.js
 - `manifest.webmanifest`, `icons/` and `sw.js` let phones install the game from the browser menu and play offline. List new game files in `sw.js`. Check with `tools/tests/run_app.py`.
 - `tools/` local server, tests, and the scripts that made the models and the Three.js file. Not needed to play.
 

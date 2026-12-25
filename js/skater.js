@@ -128,7 +128,7 @@ export class Skater {
   airLeft() { const p = this.pos, v = this.vel; for (let t = .04; t < 2.5; t += .04) if (p.y + v.y * t - .5 * CFG.gravity * t * t <= ground(p.x + v.x * t, p.z + v.z * t, q2).h) return t; return 2.5; }   // seconds until we land
   upgrade(e) { const f = this.flip; if (this.mode !== 'air' || !f || f.name !== FLIPS.left.name || f.t / f.T > .75 || (e.dir !== 'left' && e.dir !== 'none')) return false;   // kickflip, then flip again: two turns
     const T = f.T * DOUBLE.time, ez = x => x * x * (3 - 2 * x), done = ez(f.t / f.T) / 2; let x = 0; while (ez(x) < done) x += .01; if (this.airLeft() < T * (CFG.tricks.finishAt + .08 - x)) return false; this.flip = { ...DOUBLE, t: x * T, T }; this.on('flip', { name: DOUBLE.name }); return true; }
-  trySpecial(e) { const S = SPECIALS[e.type], q = e.seq; if (!S || !this.combo.full || !q || q[0] !== S.seq[0] || q[1] !== S.seq[1]) return false;
+  trySpecial(e) { const q = e.seq, O = SPECIALS.own, S = e.type === 'grab' && this.dog.trick && q && q[0] === O.seq[0] && q[1] === O.seq[1] ? { ...O, ...this.dog.trick } : SPECIALS[e.type]; if (!S || !this.combo.full || !q || q[0] !== S.seq[0] || q[1] !== S.seq[1]) return false;
     if (e.type === 'grind') { this.special = S; this.specialT = CFG.grind.buffer; return false; }
     if (this.mode !== 'air' || this.flip || this.grab || this.airLeft() < (e.type === 'flip' ? CFG.tricks.flipTime * S.time / this.dog.flip * .72 : .45)) return false;
     this.manualWant = 0; this.combo.spend(); this.on('special', { name: S.name }); if (e.type === 'flip') this.startFlip(S); else this.startGrab(S); return true; }
