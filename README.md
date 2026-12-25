@@ -12,30 +12,41 @@ On a phone, turn it sideways.
 3. If Windows asks, allow access on **Private networks**. Close the black window to stop.
 
 ## Parks
-Pick one on the same screen as your dog: **City Park**, **Big Dog Bowl** (a park-sized concrete bowl with four ramps out) or **50-Foot Pipe** (one big half-pipe). Each has its own high scores and B-A-R-K letters.
+Pick one on the same screen as your dog. Each has its own high scores and B-A-R-K letters.
+- **City Park**: the original, with a bit of everything
+- **Big Dog Bowl**: a park-sized concrete bowl with four ramps out
+- **Halfpipe**: 150 feet long, and taller through the middle third
+- **Hydrant Plaza**: a street spot with stairs, handrails, ledges and banks down to a pyramid, and quarter pipes to send you back
+- **Zoomie Run**: a snake run downhill into a bowl, with ramps and quarter pipes that carry you round again
 
 ## Controls
-| Move | Keyboard | Controller (Xbox / PS) | Phone |
-|---|---|---|---|
-| Steer | WASD or arrows | Left stick / D-pad | Left thumb |
-| Ollie | Hold, release K or Space | Hold, release A / Cross | Hold, release right thumb |
-| Kickflip / Heelflip / Shuvit | Air: left / right / down + J | Air: left / right / down + X / Square, or flick right stick | Air: flick left / right / down |
-| Grab | Air: L + direction | Air: B / Circle + direction | Air: flick up and hold |
-| Grind | I near a rail | Y / Triangle near a rail | Tap right side near a rail |
-| Manual | Up, down quickly | Up, down quickly | Left thumb up, down quickly |
-| Pause | Esc | Start | Pause button |
+| Move | Keyboard | Controller (Xbox / PS) | Phone buttons | Phone Minimal |
+|---|---|---|---|---|
+| Steer | WASD or arrows | Left stick / D-pad | Left thumb | Left thumb |
+| Ollie (hold, release) | K or Space | A / Cross | Ollie | Right thumb |
+| Flips, in the air | J + direction | X / Square + direction | Flip + direction | Flick left, right or down |
+| Grabs, in the air | L + direction | B / Circle + direction | Grab + direction | Flick up and hold |
+| Grinds, lip tricks, wall rides | I + direction | Y / Triangle + direction | Grind + direction | Tap |
+| Manual / nose manual | Up, down / down, up | Same | Same | Same |
+| Revert, just after a ramp landing | O | RT / R2 | Revert | Tap |
+| Switch stance | O | RT / R2 | | |
+| Nollie (hold, release) | U | LT / L2 | | |
+| Fast spin | Q / E | LB / RB, L1 / R1 | | |
+| Climb over a ramp | Hold up, or U in the air | Hold up, or LT / L2 in the air | Hold up | Hold up |
+| Look around | | Right stick | | |
+| Pause | Esc | Start / Options | Pause button | Pause button |
 
-On a phone you can also hold, then flick off the screen, to ollie and do a trick in one move.
+The Controls screen in the game lists every trick for whatever you are playing on. During a manual, two trick buttons in a row do another trick. In a grind, two different ones change the grind. Fill the Zoomies meter for specials.
 
-Hold left or right in the air to spin. Hold down to brake. Hold up as you leave a steep ramp to clear the top.
+Phones can switch between Buttons and Minimal, and change button size and see-through, in Settings. Controller pictures can be set to Xbox or PlayStation there too.
 
 ## Changing how it feels
-Speed, gravity, pop, spin, balance, scoring and camera are all in `js/config.js`. Change a number, save, refresh.
+Speed, gravity, pop, spin, balance, scoring and camera are all in `js/config.js`. Change a number, save, refresh. Every trick name, and the points for flips, is in `js/tricks.js`.
 
 The pause menu has a Zoom button that brings the camera closer to your dog. Phones start on the closest view.
 
 ## Files
-- `js/` game code: `park.js` (map), `skater.js` (physics), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
+- `js/` game code: `park.js` (map), `skater.js` (physics), `tricks.js` (trick names), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
 - To add a park: write its layout function in `js/park.js`, its murals in `DECOR` in `js/art.js`, and its name in `PARKS`
 - `assets/` the two dog models; `fonts/` two open fonts; `lib/` Three.js
 - `tools/` local server, tests, and the scripts that made the models and the Three.js file. Not needed to play.

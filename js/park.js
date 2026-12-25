@@ -2,7 +2,9 @@
 import * as T from '../lib/three.min.js';
 export let X = 33, Z = 24, LETTERS = [], SPAWN = {}, MENU = {}, parkId = '';   // half size of the park, letter spots, start, where the dogs wait in the menus
 let rim = 7, LOOK = {};
-export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: '50-Foot Pipe' };
+let PACE = null, lay = null;    // PACE: faster spots. lay: the slope that new pieces are built on
+export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: 'Halfpipe', plaza: 'Hydrant Plaza', flow: 'Zoomie Run' };
+export const pace = (x, z) => PACE ? PACE(x, z) : 1;
 export const C = { floor: '#efc2a4', cream: '#f6ead2', slate: '#7f9db4', slate2: '#5d7a99', wood: '#d9a877', wood2: '#c98f63', peach: '#f59a73', plum: '#7b5f7d', orange: '#ff8a2b', pink: '#ff4f9a', teal: '#27c4b6', yellow: '#ffd23e', brick: '#b8553f', ink: '#1d1830', white: '#fff6e6', steel: '#8fa3b5', leaf: '#e59a35' };
 
 /* ---------- profile parts ---------- */
@@ -38,17 +40,17 @@ export class Geo {
 /* ---------- pieces ---------- */
 const features = [];
 export const rails = [];      // things you can grind: { pts:[[x,y,z]..], closed, kind }
-const rail = (kind, pts, o = {}) => { const r = { kind, pts, closed: false, ...o }; const n = r.closed ? pts.length : pts.length - 1; r.segs = []; r.len = 0;
+const rail = (kind, pts, o = {}) => { if (lay) pts = pts.map(p => [p[0], p[1] + lay(p[0], p[2]), p[2]]); const r = { kind, pts, closed: false, ...o }; const n = r.closed ? pts.length : pts.length - 1; r.segs = []; r.len = 0;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); r.segs.push({ a, b, L, s: r.len, d: [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L] }); r.len += L; } rails.push(r); return r; };
 const bend = (pts, n = 3) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], m = t => a.map((v, j) => v + (b[j] - v) * t); if (i) o.push(m(.25)); if (i < pts.length - 2) o.push(m(.75)); } o.push(pts[pts.length - 1]); pts = o; } return pts; };   // round off the corners of a path
-const join = (...rs) => { let pts = rs[0].pts; const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), end = l => l[l.length - 1]; if (Math.min(d(pts[0], rs[1].pts[0]), d(pts[0], end(rs[1].pts))) < .05) pts = [...pts].reverse(); for (const r of rs.slice(1)) { const q = d(end(pts), r.pts[0]) < d(end(pts), end(r.pts)) ? r.pts : [...r.pts].reverse(); if (d(end(pts), q[0]) > .05) throw new Error('rails do not meet'); pts = [...pts, ...q.slice(1)]; } for (const r of rs) rails.splice(rails.indexOf(r), 1); return rail(rs[0].kind, pts); };   // several edges become one long grind
+const join = (...rs) => { let pts = rs[0].pts; const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), end = l => l[l.length - 1]; if (Math.min(d(pts[0], rs[1].pts[0]), d(pts[0], end(rs[1].pts))) < .05) pts = [...pts].reverse(); for (const r of rs.slice(1)) { const q = d(end(pts), r.pts[0]) < d(end(pts), end(r.pts)) ? r.pts : [...r.pts].reverse(); if (d(end(pts), q[0]) > .05) throw new Error('rails do not meet'); pts = [...pts, ...q.slice(1)]; } for (const r of rs) rails.splice(rails.indexOf(r), 1); const keep = lay; lay = null; const out = rail(rs[0].kind, pts); lay = keep; return out; };   // several edges become one long grind
 const D2 = Math.PI / 180;
 
 class Extrude {            // a side profile pulled along a straight line. yaw is the uphill direction (0 = +x, 90 = +z)
-  constructor(ox, oz, yaw, w0, w1, segs, o = {}) { Object.assign(this, { ox, oz, w0, w1, o }); this.c = Math.round(Math.cos(yaw * D2) * 1e6) / 1e6; this.s = Math.round(Math.sin(yaw * D2) * 1e6) / 1e6; this.pr = profile(segs); features.push(this); }
+  constructor(ox, oz, yaw, w0, w1, segs, o = {}) { Object.assign(this, { ox, oz, w0, w1, o }); this.c = Math.round(Math.cos(yaw * D2) * 1e6) / 1e6; this.s = Math.round(Math.sin(yaw * D2) * 1e6) / 1e6; this.pr = profile(segs); this.base = lay; features.push(this); }
   P(u, w) { return [this.ox + u * this.c - w * this.s, this.oz + u * this.s + w * this.c]; }
   h(x, z, o) { const dx = x - this.ox, dz = z - this.oz, u = dx * this.c + dz * this.s, w = -dx * this.s + dz * this.c; if (u < 0 || u > this.pr.W || w < this.w0 || w > this.w1) return false;
-    const s = this.pr.at(u), y = s.f(u - s.u0); if (y <= o.h) return false; const d = s.d(u - s.u0); o.h = y; o.gx = d * this.c; o.gz = d * this.s; o.kind = s.stairs ? 'stairs' : s.kind; return true; }
+    const s = this.pr.at(u), B = this.base, y = s.f(u - s.u0) + (B ? B(x, z) : 0); if (y <= o.h) return false; const d = s.d(u - s.u0); o.h = y; o.gx = d * this.c + (B ? B.gx : 0); o.gz = d * this.s; o.kind = s.stairs ? 'stairs' : s.kind; return true; }
   spot(i, a, b, off = 0) { const s = this.pr.segs[i], q = s.pt(a), p = this.P(s.u0 + q[0] + q[2] * off, b); return { p: [p[0], q[1] + q[3] * off, p[1]], n: [q[2] * this.c, q[3], q[2] * this.s] }; }
   lip(i, kind = 'coping') { const s = this.pr.segs[i], y = s.y1, a = this.P(s.u0 + s.W, this.w0), b = this.P(s.u0 + s.W, this.w1); return rail(kind, [[a[0], y, a[1]], [b[0], y, b[1]]]); }
   start(i, kind = 'coping') { const s = this.pr.segs[i], y = s.f(0), a = this.P(s.u0, this.w0), b = this.P(s.u0, this.w1); return rail(kind, [[a[0], y, a[1]], [b[0], y, b[1]]]); }
@@ -68,12 +70,12 @@ class Extrude {            // a side profile pulled along a straight line. yaw i
   }
 }
 class Radial {             // a profile swept around a centre. dir 1 = rises going outward, -1 = rises toward the centre
-  constructor(cx, cz, r0, a0, segs, o = {}) { Object.assign(this, { cx, cz, r0, a0, o }); this.pr = profile(segs); this.dir = o.dir || 1; features.push(this); }  // covers a quarter turn starting at a0 degrees
+  constructor(cx, cz, r0, a0, segs, o = {}) { Object.assign(this, { cx, cz, r0, a0, o }); this.pr = profile(segs); this.dir = o.dir || 1; this.base = lay; features.push(this); }  // covers a quarter turn starting at a0 degrees
   h(x, z, o) { const dx = x - this.cx, dz = z - this.cz, a = this.a0 * D2, c = Math.cos(a), s = Math.sin(a), p = dx * c + dz * s, q = -dx * s + dz * c; if (p < 0 || q < 0) return false;
     const R = Math.hypot(dx, dz); let u = this.dir > 0 ? R - this.r0 : this.r0 - R; const B = this.o.box; if (u < 0) return false;
     if (u > this.pr.W) { if (!B || x < B[0] || x > B[1] || z < B[2] || z > B[3]) return false; u = this.pr.W; }
     if (B && (x < B[0] || x > B[1] || z < B[2] || z > B[3])) return false;
-    const g = this.pr.at(u), y = g.f(u - g.u0); if (y <= o.h) return false; const d = u >= this.pr.W ? 0 : g.d(u - g.u0) * this.dir; o.h = y; o.gx = R > 1e-4 ? d * dx / R : 0; o.gz = R > 1e-4 ? d * dz / R : 0; o.kind = g.kind; return true; }
+    const g = this.pr.at(u), S = this.base, y = g.f(u - g.u0) + (S ? S(x, z) : 0); if (y <= o.h) return false; const d = u >= this.pr.W ? 0 : g.d(u - g.u0) * this.dir; o.h = y; o.gx = (R > 1e-4 ? d * dx / R : 0) + (S ? S.gx : 0); o.gz = R > 1e-4 ? d * dz / R : 0; o.kind = g.kind; return true; }
   P(u, t) { const R = this.dir > 0 ? this.r0 + u : this.r0 - u, a = (this.a0 + t * 90) * D2; return [this.cx + Math.cos(a) * R, this.cz + Math.sin(a) * R, Math.cos(a), Math.sin(a)]; }
   spot(i, a, t, off = 0) { const s = this.pr.segs[i], q = s.pt(a), p = this.P(s.u0 + q[0], t), n = [q[2] * p[2] * this.dir, q[3], q[2] * p[3] * this.dir]; return { p: [p[0] + n[0] * off, q[1] + n[1] * off, p[1] + n[2] * off], n }; }
   lip(i) { const s = this.pr.segs[i], pts = []; for (let k = 0; k <= 10; k++) { const p = this.P(s.u0 + s.W, k / 10); pts.push([p[0], s.y1, p[1]]); } return rail('coping', pts); }
@@ -105,26 +107,50 @@ const bowl = { h(x, z, o) { if (x > BOWL.x1 || z > BOWL.z1) return false; o.h = 
 const seg = (x, z, s) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1]; if (!dx && !dz) return { t: 0, d: Math.hypot(x - s.a[0], z - s.a[1]) }; const t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz || 1), u = Math.min(1, Math.max(0, t)); return { t, d: Math.hypot(x - s.a[0] - dx * u, z - s.a[1] - dz * u) }; };
 const ss = T.MathUtils.smoothstep;
 class Pool {
-  constructor(o) { Object.assign(this, o); features.push(this); const pts = this.pts = []; let [x, z] = o.from; const n = {}; for (let i = 0; i < 80; i++) { this.g(x, z, n); const d = this.sd(x, z) * .8; x -= n.x * d; z -= n.z * d; }
+  constructor(o) { Object.assign(this, { top: () => o.Y, slope: 0 }, o); features.push(this); const pts = this.pts = []; let [x, z] = o.from; const n = {}; for (let i = 0; i < 80; i++) { this.g(x, z, n); const d = this.sd(x, z) * .8; x -= n.x * d; z -= n.z * d; }
     const x0 = x, z0 = z, st = .4; for (let i = 0; i < 2000; i++) { pts.push([x, z]); this.g(x, z, n); x += -n.z * st; z += n.x * st; for (let k = 0; k < 3; k++) { this.g(x, z, n); const d = this.sd(x, z) * .8; x -= n.x * d; z -= n.z * d; } if (i > 8 && Math.hypot(x - x0, z - z0) < st * .8) break; } }   // walk round the lip once
   sd(x, z) { let m = 1e9; for (const s of this.shapes) { const d = seg(x, z, s).d - s.r, h = Math.max(this.k - Math.abs(m - d), 0) / this.k; m = Math.min(m, d) - h * h * this.k * .25; } return m; }
   g(x, z, n) { const e = .01, a = this.sd(x + e, z) - this.sd(x - e, z), b = this.sd(x, z + e) - this.sd(x, z - e), l = Math.hypot(a, b) || 1; n.x = a / l; n.z = b / l; return n; }
   depth(x, z) { let D = this.deep(x, z); for (const s of this.shapes) if (s.out) { const q = seg(x, z, s); if (q.t > 0) D *= 1 - ss(q.t, .25, 1) * (1 - ss(q.d, s.r + 1, s.r + 4)); } return D; }
-  y(x, z) { const d = -this.sd(x, z); if (d <= 0) return this.Y; const q = 1 - Math.min(1, d / this.w), S = .8, m2 = 1 - (1 - S) ** 2; let y = this.Y - this.depth(x, z) * (1 - (1 - Math.sqrt(1 - q * q * m2)) / S); for (const b of this.bumps) y += b.h * (1 - ss(Math.hypot(x - b.x, z - b.z), b.r0, b.r1)); return y; }
-  h(x, z, o) { o.h = this.y(x, z); o.kind = 0; if (this.sd(x, z) < 0) { const e = .004; o.gx = (this.y(x + e, z) - this.y(x - e, z)) / (2 * e); o.gz = (this.y(x, z + e) - this.y(x, z - e)) / (2 * e); } else o.gx = o.gz = 0; return true; }
-  copings() { const N = this.pts.length, ok = this.pts.map(p => this.depth(p[0], p[1]) > 1.1), s = ok.findIndex((v, i) => v && !ok[(i + N - 1) % N]); let run = []; for (let i = 0; i <= N; i++) { const k = (s + i) % N; if (ok[k] && i < N) run.push([this.pts[k][0], this.Y, this.pts[k][1]]); else { if (run.length > 6) rail('coping', run); run = []; } } }
+  y(x, z) { const d = -this.sd(x, z); if (d <= 0) return this.top(x, z); const q = 1 - Math.min(1, d / this.w), S = .8, m2 = 1 - (1 - S) ** 2; let y = this.top(x, z) - this.depth(x, z) * (1 - (1 - Math.sqrt(1 - q * q * m2)) / S); for (const b of this.bumps) y += b.h * (1 - ss(Math.hypot(x - b.x, z - b.z), b.r0, b.r1)); return y; }
+  h(x, z, o) { o.h = this.y(x, z); o.kind = 0; if (this.sd(x, z) < 0) { const e = .004; o.gx = (this.y(x + e, z) - this.y(x - e, z)) / (2 * e); o.gz = (this.y(x, z + e) - this.y(x, z - e)) / (2 * e); } else { o.gx = this.slope; o.gz = 0; } return true; }
+  copings() { const N = this.pts.length, ok = this.pts.map(p => this.depth(p[0], p[1]) > 1.1), s = ok.findIndex((v, i) => v && !ok[(i + N - 1) % N]); let run = []; for (let i = 0; i <= N; i++) { const k = (s + i) % N; if (ok[k] && i < N) run.push([this.pts[k][0], this.top(...this.pts[k]), this.pts[k][1]]); else { if (run.length > 6) rail('coping', run); run = []; } } }
   inward(p, dist) { let x = p[0], z = p[1], last = 0; const n = {}, st = .05; for (let k = 0; k < dist / st - .01; k++) { this.g(x, z, n); const a = x - n.x * st, b = z - n.z * st, d = this.sd(a, b); if (d > last) break; x = a; z = b; last = d; } return [x, z]; }   // stops at the middle of narrow channels
   near(x, z) { let b = 0, bd = 1e9; this.pts.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; b = i; } }); return b; }
   spot(i, along, down) { // a place on the wall: metres along the lip from point i, metres down the curve
-    const N = this.pts.length, f = i + along / .4, a = Math.floor(f), t = f - a, p = this.pts[(a % N + N) % N], q = this.pts[((a + 1) % N + N) % N], o = {}, n = {}; let x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, y = this.Y, done = 0, st = .03;
+    const N = this.pts.length, f = i + along / .4, a = Math.floor(f), t = f - a, p = this.pts[(a % N + N) % N], q = this.pts[((a + 1) % N + N) % N], o = {}, n = {}; let x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t, y = this.top(x, z), done = 0, st = .03;
     for (let k = 0; k < 200 && done < down; k++) { this.g(x, z, n); x -= n.x * st; z -= n.z * st; const v = this.y(x, z); done += Math.hypot(st, v - y); y = v; } this.h(x, z, o); const l = Math.hypot(o.gx, 1, o.gz); return { p: [x - o.gx / l * .02, o.h + .02 / l, z - o.gz / l * .02], n: [-o.gx / l, 1 / l, -o.gz / l] }; }
-  mesh(G) { const N = this.pts.length, R = 14, off = k => this.w * (k / R) ** 1.5, rings = Array.from({ length: R + 1 }, () => []), nn = {}; for (const p of this.pts) { let q = p, d = 0, stop = false; rings[0].push(p); for (let k = 1; k <= R; k++) { const n = Math.max(1, Math.round((off(k) - off(k - 1)) / .12)), st = (off(k) - off(k - 1)) / n; for (let i = 0; i < n && !stop; i++) { this.g(q[0], q[1], nn); const a = [q[0] - nn.x * st, q[1] - nn.z * st], e = this.sd(a[0], a[1]); if (e > d) stop = true; else { q = a; d = e; } } rings[k].push(q); } } const o = {}, at = (k, j) => { const p = rings[k][j % N], a = k ? p : this.inward(p, .012); this.h(a[0], a[1], o); const l = Math.hypot(o.gx, 1, o.gz); return { p: [p[0], k ? o.h : this.Y, p[1]], n: [-o.gx / l, 1 / l, -o.gz / l], u: j * .4, v: k * .35 }; };
+  mesh(G) { const N = this.pts.length, R = 14, off = k => this.w * (k / R) ** 1.5, rings = Array.from({ length: R + 1 }, () => []), nn = {}; for (const p of this.pts) { let q = p, d = 0, stop = false; rings[0].push(p); for (let k = 1; k <= R; k++) { const n = Math.max(1, Math.round((off(k) - off(k - 1)) / .12)), st = (off(k) - off(k - 1)) / n; for (let i = 0; i < n && !stop; i++) { this.g(q[0], q[1], nn); const a = [q[0] - nn.x * st, q[1] - nn.z * st], e = this.sd(a[0], a[1]); if (e > d) stop = true; else { q = a; d = e; } } rings[k].push(q); } } const o = {}, at = (k, j) => { const p = rings[k][j % N], a = k ? p : this.inward(p, .012); this.h(a[0], a[1], o); const l = Math.hypot(o.gx, 1, o.gz); return { p: [p[0], k ? o.h : this.top(...p), p[1]], n: [-o.gx / l, 1 / l, -o.gz / l], u: j * .4, v: k * .35 }; };
     const band = (k0, k1, col) => G.grid(k1 - k0, N, (a, b) => at(k0 + Math.round(a * (k1 - k0)), Math.round(b * N)), col, 0); band(0, 1, C.teal); band(1, R, C.slate);
     const s = .55, seen = new Map(), q = (x, z) => { const key = Math.round(x * 1000) * 1e6 + Math.round(z * 1000); let v = seen.get(key); if (!v) { this.h(x, z, o); const l = Math.hypot(o.gx, 1, o.gz); v = { p: [x, o.h - .012, z], n: [-o.gx / l, 1 / l, -o.gz / l], u: x, v: z }; seen.set(key, v); } return { ...v, p: [...v.p] }; };
     for (let x = -X; x < X; x += s) for (let z = -Z; z < Z; z += s) if (this.sd(x + s / 2, z + s / 2) < -this.w + .75) G.grid(1, 1, (a, b) => q(x + a * s, z + b * s), C.slate, 6);
     const t = .27, lay = (x, z) => { const v = q(x, z); v.p[1] -= .07; return v; }; for (let x = -X; x < X; x += t) for (let z = -Z; z < Z; z += t) { const d = this.sd(x + t / 2, z + t / 2); if (d < -.9 && d > -this.w + .4) G.grid(1, 1, (a, b) => lay(x + a * t, z + b * t), C.slate, 0); }   // a lining just under the walls, so nothing shows through where channels meet
-    G.poly([[-X, -Z], [X, -Z], [X, Z], [-X, Z]], [this.pts], this.Y, C.cream, 6); }
+    const k0 = G.k.length; G.poly([[-X, -Z], [X, -Z], [X, Z], [-X, Z]], [this.pts], 0, C.cream, 6); for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] = this.top(G.p[i * 3], G.p[i * 3 + 2]); }
 }
+
+/* ----- a half-pipe whose walls grow taller in the middle ----- */
+const STEEP = .85, TURN = Math.acos(1 - STEEP), SW = Math.sin(TURN);
+class Pipe {               // cx: distance from the middle to the coping. lo, hi: wall heights. mid: half length of the tall part. run: length of the slopes up to it
+  constructor(o) { Object.assign(this, o); features.push(this); }
+  tall(z) { return 1 - ss(Math.abs(z), this.mid, this.mid + this.run); }
+  H(z) { return this.lo + (this.hi - this.lo) * this.tall(z); }
+  y(a, H) { const r = H / STEEP, u = a - this.cx + r * SW; return u <= 0 ? 0 : a >= this.cx ? H : r - Math.sqrt(Math.max(1e-6, r * r - u * u)); }
+  h(x, z, o) { const a = Math.abs(x), H = this.H(z), y = this.y(a, H); if (y <= o.h && a > this.cx - H) return false; o.h = y; o.kind = a < this.cx ? 1 : 0; const r = H / STEEP, u = a - this.cx + r * SW, e = .01; o.gx = u > 0 && a < this.cx ? Math.sign(x) * u / Math.sqrt(Math.max(1e-6, r * r - u * u)) : 0; o.gz = y > 0 ? (this.y(a, this.H(z + e)) - this.y(a, this.H(z - e))) / (2 * e) : 0; return true; }
+  len(z) { return this.H(z) / STEEP * TURN; }
+  spot(s, a, z, off = 0) { const H = this.H(z), r = H / STEEP, t = a * TURN, n = [-s * Math.sin(t), Math.cos(t), 0]; return { p: [s * (this.cx - r * SW + r * Math.sin(t)) + n[0] * off, r * (1 - Math.cos(t)) + n[1] * off, z], n }; }
+  lip(s) { const pts = []; for (let z = -Z; z <= Z + .01; z += Z / 30) pts.push([s * this.cx, this.H(z), z]); return rail('coping', pts); }
+  mesh(G) { const N = 72, zz = b => -Z + b * 2 * Z; for (const s of [-1, 1]) {
+      G.grid(14, N, (a, b) => { const z = zz(b), q = this.spot(s, a, z), L = this.len(z); return { ...q, e: [a * L, (1 - a) * L, b * 2 * Z, (1 - b) * 2 * Z], u: z, v: a * L }; }, C.wood, 1);
+      G.grid(1, N, (a, b) => { const z = zz(b), w = X - this.cx; return { p: [s * (this.cx + a * w), this.H(z), z], n: [0, 1, 0], e: [a * w, (1 - a) * w, 9, 9], u: z, v: a * w }; }, C.cream, 0); }
+    G.grid(1, N, (a, b) => { const z = zz(b), w = this.cx - this.H(z) / STEEP * SW; return { p: [(a * 2 - 1) * w, 0, z], n: [0, 1, 0], e: [9, 9, 9, 9], u: z, v: (a * 2 - 1) * w }; }, C.wood, 1); }
+}
+/* ----- a flat-topped pyramid ----- */
+class Pyramid { constructor(x0, x1, z0, z1, H, s, o = {}) { Object.assign(this, { x0, x1, z0, z1, H, s, o }); this.base = lay; features.push(this); }
+  h(x, z, o) { const k = this.H / this.s, S = [x - this.x0, this.x1 - x, z - this.z0, this.z1 - z], m = Math.min(...S); if (m < 0) return false; const B = this.base, y = Math.min(this.H, m * k) + (B ? B(x, z) : 0); if (y <= o.h) return false; o.h = y; const i = m * k >= this.H ? -1 : S.indexOf(m); o.gx = (i === 0 ? k : i === 1 ? -k : 0) + (B ? B.gx : 0); o.gz = i === 2 ? k : i === 3 ? -k : 0; o.kind = 0; return true; }
+  mesh(G) { const { x0, x1, z0, z1, H, s } = this, l = Math.hypot(H, s), col = this.o.color || C.orange, side = (a, b, A, B2, n) => G.grid(1, 1, (u, v) => { const L = a.map((q, i) => q + (b[i] - q) * u), T2 = A.map((q, i) => q + (B2[i] - q) * u), w = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p: [L[0] + (T2[0] - L[0]) * v, H * v, L[1] + (T2[1] - L[1]) * v], n, e: [u * w, (1 - u) * w, v * l, (1 - v) * l], u: u * w, v: v * l }; }, col, 0), a = [x0, z0], b = [x1, z0], c = [x1, z1], d = [x0, z1], A = [x0 + s, z0 + s], B = [x1 - s, z0 + s], E = [x1 - s, z1 - s], F = [x0 + s, z1 - s], h = H / l, g = s / l;
+    side(a, b, A, B, [0, g, -h]); side(b, c, B, E, [h, g, 0]); side(c, d, E, F, [0, g, h]); side(d, a, F, A, [-h, g, 0]); G.rect([A[0], H, A[1]], [B[0] - A[0], 0, 0], [0, 0, F[1] - A[1]], [0, 1, 0], C.cream, 0); }
+}
+export const sit = (e, q) => e.base ? { ...q, p: [q.p[0], q.p[1] + e.base(q.p[0], q.p[2]), q.p[2]] } : q;   // a spot on a piece that stands on a slope
 
 /* ---------- build the layouts ---------- */
 export const M = {};          // named pieces, used for placing murals
@@ -134,7 +160,7 @@ function city() {
   X = 33; Z = 24; rim = 7; LOOK = { back: 4.6, front: 2.9, side: 3.9, base: 0, lot: -4 };
   // Letter spots for B-A-R-K: over the bowl, on the platform rail, high above the half-pipe wall, on the front-right corner
   LETTERS = [['B', -16.5, 3.3, -14.5], ['A', -3, 2.8, 4.75], ['R', 31, 5.1, -19], ['K', 28.1, 3.9, 19.1]]; SPAWN = { x: 9, z: 16, dx: 0, dz: -1 }; MENU = { x: 8.85, z: 11.3 };
-  features.push(bowl); M.bowl = bowl; rail('coping', bowl.outline(0).map(p => [p[0], BOWL.y, p[1]]), { closed: true });
+  features.push(bowl); bowl.own = true; M.bowl = bowl; rail('coping', bowl.outline(0).map(p => [p[0], BOWL.y, p[1]]), { closed: true });
   const q = 2.25, W = arcUp(0, q, .8).W;
   M.drops = new Extrude(0, 2.05, -90, -X, -21, [arcUp(0, 1.1, .5, { color: C.slate, kind: 0 }), flat(1.1, 3.2, { color: C.floor }), arcUp(1.1, 1.15, .5, { color: C.slate2, kind: 0 })]); M.drops.oz = -5 + M.drops.pr.W; M.drops.lip(0); M.drops.lip(2);
   M.stairs = new Extrude(0, -.5, -90, -19, -14, [line(0, q, 4.5, { stairs: 9 })]);
@@ -147,7 +173,6 @@ function city() {
   M.roomBack = new Extrude(0, -22 + W, -90, 1.75, 15, [arcUp(0, q, .8), flat(q, 2)]); const rb = M.roomBack.lip(0);
   M.roomCorner = new Radial(1.75, -17.25, 4.75 - W, 180, [arcUp(0, q, .8, { color: C.wood2 })], { box: [-3, 1.75, -24, -17.25] }); join(rl, M.roomCorner.lip(0), rb);
   M.half = new Extrude(15, 0, 0, -24, -14, [flat(3.6, 1.5), arcDown(0, 3.6, .85), flat(0.001, 18 - 3 - 2 * arcUp(0, 3.6, .85).W, { color: C.wood, kind: 1 }), arcUp(0, 3.6, .85), flat(3.6, 1.5)], { side: C.orange }); M.half.start(1); M.half.lip(3);
-  M.small = box(4, 8, -16.5, -13, .6, { side: C.teal }); boxEdges(4, 8, -16.5, -13, .6, 'sew'); M.small2 = box(4, 8, -16.5, -15.2, 1.05, { side: C.pink }); boxEdges(4, 8, -16.5, -15.2, 1.05, 'ns');
   M.box = box(11, 16, -3, 1, .75, { side: C.slate2 }); boxEdges(11, 16, -3, 1, .75);
   M.low = box(-X, -26, 15, Z, .6, { side: C.orange }); rail('ledge', [[-X, .6, 15], [-26, .6, 15]]); rail('ledge', [[-26, .6, 15], [-26, .6, Z]]);
   M.hip = new Radial(-13, 23.99, 4.5, 180, [arcUp(0, 1.5, .5), flat(1.5, 1.4, { color: C.orange }), line(1.5, 0, 3.4)], { caps: true }); M.hip.lip(0); M.hip.lip(1);
@@ -168,41 +193,86 @@ function city() {
 function bigBowl() {
   X = 38; Z = 27; rim = 10; const Y = 3.4; LOOK = { back: Y + 3.4, front: Y + 2.2, side: Y + 2.8, base: Y - 1, lot: -.6 };
   const c = (x, z, r) => ({ a: [x, z], b: [x, z], r }), link = (a, b, r) => ({ a, b, r }), out = (a, b) => ({ a, b, r: 3.3, out: true });
-  M.pool = new Pool({ Y, w: 2.9, k: 5, from: [2, 9], deep: x => 3.4 - .7 * ss(x, -13, -3), bumps: [{ x: 2, z: 0, h: 1, r0: 1.1, r1: 4.4 }],
+  M.pool = new Pool({ own: true, Y, w: 2.9, k: 5, from: [2, 9], deep: x => 3.4 - .7 * ss(x, -13, -3), bumps: [{ x: 2, z: 0, h: 1, r0: 1.1, r1: 4.4 }],
     shapes: [c(2, 0, 9.5), c(-16, -5, 9), c(18, 6, 8), c(7, -14, 6.4), c(-8, 13, 6.4), link([2, 0], [-16, -5], 4.4), link([2, 0], [18, 6], 4.4), link([2, 0], [7, -14], 4.2), link([2, 0], [-8, 13], 4.2),   // five pods round a volcano
       out([20, 8], [33, 17]), out([-19, -8], [-32, -17]), out([9, -16], [24, -20]), out([-10, 14], [-26, 18])] });                                                                                 // four ramps out to the deck
   M.pool.copings(); rail('rail', bend([[-1, Y + .6, 22], [14, Y + .6, 18.5], [21, Y + .6, 22.5], [29, Y + .6, 22.5]]), { bent: true }); rail('rail', bend([[-3, Y + .6, -22.5], [-14, Y + .6, -22.5], [-20, Y + .6, -18.5], [-24, Y + .6, -21.5]]), { bent: true });
   LETTERS = [['B', -24.3, Y + 1.2, -5], ['A', 5, Y + 1.1, -19.6], ['R', 22, Y + 1.1, -.4], ['K', -7, Y + 1.1, 18.7]]; SPAWN = { x: 3, z: 5, dx: -.94, dz: -.34 }; MENU = { x: -16, z: -7 };
 }
-function halfPipe() { // 50 feet of the City Park half-pipe
-  X = 10.4; Z = 7.62; rim = 12; const H = 3.6, d = 2.5, W = arcUp(0, H, .85).W; LOOK = { back: H + 2.6, front: H + 1.4, side: H + .3, base: 0, lot: -.3 };
-  M.pipe = new Extrude(-X, 0, 0, -Z, Z, [flat(H, d), arcDown(0, H, .85), flat(.001, 2 * X - 2 * d - 2 * W, { color: C.wood, kind: 1 }), arcUp(0, H, .85), flat(H, d)], { side: C.orange }); M.pipe.start(1); M.pipe.lip(3);
-  LETTERS = [['B', -X + d + .5, 5, -4.4], ['A', X - d - .5, 5, -1.6], ['R', -X + d + .5, 5.9, 1.6], ['K', X - d - .5, 5.9, 4.4]]; SPAWN = { x: 0, z: 0, dx: 1, dz: 0 }; MENU = { x: 0, z: -1.6 };
+function halfPipe() { // 150 feet long. The middle third is taller, with smooth slopes up to it
+  X = 10.4; Z = 22.86; rim = 13; const lo = 3.6, hi = 4.8, cx = X - 2.5; LOOK = { back: lo + 2.6, front: lo + 1.4, side: hi + .7, base: 0, lot: -.3 };
+  const P = M.pipe = new Pipe({ cx, lo, hi, mid: 7.62, run: 6.2 }); P.lip(-1); P.lip(1); PACE = (x, z) => 1 + .13 * P.tall(z);   // a bit more speed under the tall walls, so you still get big air there
+  LETTERS = [['B', -cx + .5, 5, -17.5], ['A', cx - .5, 6.4, -3.6], ['R', -cx + .5, 6.4, 3.6], ['K', cx - .5, 5, 17.5]]; SPAWN = { x: 0, z: 0, dx: 1, dz: 0 }; MENU = { x: 0, z: -1.6 };
 }
-const BUILD = { city, bowl: bigBowl, pipe: halfPipe };
-export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = 0; for (const k in M) delete M[k]; BUILD[parkId](); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
+function plaza() { // a street spot on two levels: stairs, handrails and banks down, ledges and a pyramid in the middle, quarter pipes to send you back
+  X = 36; Z = 22; rim = 10; LOOK = { back: 5, front: 4.2, side: 5.4, base: 0, lot: -4 }; const T1 = 1.6, W1 = arcUp(0, 2, .8).W, q = 2.25, W = arcUp(0, q, .8).W, o = { color: C.wood2 };
+  // upper level: a quarter pipe at the far end and a pad to start on
+  M.upper = box(-X, -12, -Z, Z, T1, { kind: 6, side: C.peach }); M.west = new Extrude(-34.5 + W1, 0, 180, -Z, Z, [arcUp(T1, 2, .8), flat(T1 + 2, 1.5, { color: C.orange })]); M.west.lip(0);
+  M.pad1 = box(-26, -19, -1.8, 1.8, T1 + .35, { side: C.yellow }); boxEdges(-26, -19, -1.8, 1.8, T1 + .35);
+  // the way down: bank, hubba, stairs, hubba, bank, hubba, stairs, hubba, bank
+  const bank = (z0, z1) => new Extrude(-7, 0, 180, -z1, -z0, [line(0, T1, 5, { color: C.orange })]), stairs = (z0, z1) => new Extrude(-7, 0, 180, -z1, -z0, [line(0, T1, 5, { stairs: 8 })]);
+  const hubba = z => { const e = new Extrude(-6.7, 0, 180, -z - .35, -z + .35, [line(.45, T1 + .45, 5.3, { color: C.teal }), flat(T1 + .45, 1.6, { color: C.teal })], { side: C.slate2 }); e.side([0, 1], -z - .35); e.side([0, 1], -z + .35); };
+  M.bankN = bank(-Z, -13.6); M.stairs = stairs(-12.9, -7.1); M.bankC = bank(-6.4, 6.4); M.stairs2 = stairs(7.1, 12.9); M.bankS = bank(13.6, Z); for (const z of [-13.25, -6.75, 6.75, 13.25]) hubba(z);
+  rail('rail', [[-14.5, T1 + .7, -10], [-12, T1 + .7, -10], [-7, .7, -10], [-4.6, .7, -10]], { bent: true }); rail('rail', [[-14.5, T1 + .7, 10], [-12, T1 + .7, 10], [-10, 1.62, 10], [-9, 1.62, 10], [-6.6, .7, 10], [-3.4, .7, 10]], { bent: true });
+  // first lane: rail, manual pad, then a rail that turns you toward the corner. Middle lane: pyramid with a rail over it. Third lane: two ledges to hop between, then a jump
+  M.pad2 = box(.5, 8, -12.3, -7.7, .35, { side: C.pink }); boxEdges(.5, 8, -12.3, -7.7, .35); rail('rail', bend([[12, .55, -10], [20, .55, -10], [27, .55, -13]]), { bent: true });
+  M.pyramid = new Pyramid(3, 17, -5.6, 5.6, 1.05, 3.2); rail('rail', [[3.6, .75, 0], [6.4, 1.6, 0], [13.6, 1.6, 0], [16.4, .75, 0]], { bent: true });
+  M.ledge1 = box(.5, 9, 8.6, 9.3, .5, { side: C.yellow }); boxEdges(.5, 9, 8.6, 9.3, .5, 'ns'); M.ledge2 = box(7, 16, 11.6, 12.3, .5, { side: C.teal }); boxEdges(7, 16, 11.6, 12.3, .5, 'ns');
+  M.jump = new Extrude(19.5, 0, 0, 7.6, 11, [line(0, .95, 2.8, { color: C.pink }), flat(.95, 1.8), line(.95, 0, 2.8, { color: C.pink })], { side: C.plum }); M.jump.side([0, 1, 2], 7.6); M.jump.side([0, 1, 2], 11);
+  M.box = box(21, 25, -2.6, 2.6, .5, { side: C.slate2 }); boxEdges(21, 25, -2.6, 2.6, .5);
+  // quarter pipes round the low end, with rounded hips where they begin
+  const cx = 34.5, cz = 20.5, R = 5.25, wrap = { color: C.wood2 };
+  M.east = new Extrude(cx - W, 0, 0, R - cz, cz - R, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]); M.north = new Extrude(0, -cz + W, -90, 8, cx - R, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]); M.south = new Extrude(0, cz - W, 90, R - cx, -8, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]);
+  M.ne = new Radial(cx - R, R - cz, R - W, 270, [arcUp(0, q, .8, wrap)], { box: [cx - R, X, -Z, R - cz] }); M.se = new Radial(cx - R, cz - R, R - W, 0, [arcUp(0, q, .8, wrap)], { box: [cx - R, X, cz - R, Z] });
+  join(M.north.lip(0), M.ne.lip(0), M.east.lip(0), M.se.lip(0), M.south.lip(0));
+  M.hipN = new Extrude(8 - W, 0, 0, -Z, -cz, [arcUp(0, q, .8, o)]); M.hipN.lip(0); M.hipS = new Extrude(8 - W, 0, 0, cz, Z, [arcUp(0, q, .8, o)]); M.hipS.lip(0); new Radial(8, -cz, W, 90, [arcUp(0, q, .8, o)], { dir: -1 }); new Radial(8, cz, W, 180, [arcUp(0, q, .8, o)], { dir: -1 });
+  LETTERS = [['B', -9.5, 3, -10], ['A', 10, 3, 0], ['R', 33.6, 4.1, 4], ['K', -33.6, 5.4, 9]]; SPAWN = { x: -29, z: -10, dx: 1, dz: 0 }; MENU = { x: -21, z: -15.5 };
+}
+function flow() { // a hillside: a snake run winds down into a bowl, ramps lead out of it, and quarter pipes carry you back up and round
+  X = 38; Z = 26; rim = 16; const k = -.07, Ym = 4.46, top = x => Ym + k * x; LOOK = { back: Ym + 5, front: Ym + 4.2, side: top(-X) + 3.4, side2: top(X) + 4.4, tilt: k, base: 2, lot: -.6 };
+  const c = (x, z, r) => ({ a: [x, z], b: [x, z], r }), link = (a, b, r = 3.4) => ({ a, b, r }), out = (a, b, r = 3.4) => ({ a, b, r, out: true });
+  M.pool = new Pool({ w: 2.9, k: 5, from: [16, 8], slope: k, top, deep: x => 1.85 + (top(x) - 1.85) * ss(x, 2, 11), bumps: [{ x: 19, z: 0, h: .9, r0: 1, r1: 4.2 }],
+    shapes: [link([-23, 3.4], [-14.5, -3.4]), link([-14.5, -3.4], [-6, 3.4]), link([-6, 3.4], [2.5, -2.6]), link([2.5, -2.6], [13, 0], 4), c(15, 0, 9), c(24, -6, 7.6), c(24, 6.5, 7.2), out([-23, 3.4], [-31.5, -2.6]), out([13, -7], [-1, -16.5]), out([13, 7], [-1, 16.5])] }); M.pool.copings();
+  lay = Object.assign((x, z) => top(x), { gx: k }); const q = 1.9, W = arcUp(0, q, .8).W, cx = -36.5, cz = 24.5, R = 5.25, o = { color: C.wood2 }, E = 5;
+  M.west = new Extrude(cx + W, 0, 180, R - cz, cz - R, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]); M.north = new Extrude(0, -cz + W, -90, cx + R, E, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]); M.south = new Extrude(0, cz - W, 90, -E, -cx - R, [arcUp(0, q, .8), flat(q, 1.5, { color: C.orange })]);
+  M.nw = new Radial(cx + R, R - cz, R - W, 180, [arcUp(0, q, .8, o)], { box: [-X, cx + R, -Z, R - cz] }); M.sw = new Radial(cx + R, cz - R, R - W, 90, [arcUp(0, q, .8, o)], { box: [-X, cx + R, cz - R, Z] }); join(M.north.lip(0), M.nw.lip(0), M.west.lip(0), M.sw.lip(0), M.south.lip(0));
+  M.hipN = new Extrude(E + W, 0, 180, cz, Z, [arcUp(0, q, .8, o)]); M.hipN.lip(0); M.hipS = new Extrude(E + W, 0, 180, -Z, -cz, [arcUp(0, q, .8, o)]); M.hipS.lip(0); new Radial(E, -cz, W, 0, [arcUp(0, q, .8, o)], { dir: -1 }); new Radial(E, cz, W, 270, [arcUp(0, q, .8, o)], { dir: -1 });
+  // things to hit on the way back up, and a long rail round the bowl
+  M.pyramid = new Pyramid(-22, -10, -18.4, -10.4, .9, 2.7); rail('rail', [[-21, .7, -14.4], [-19.2, 1.4, -14.4], [-12.8, 1.4, -14.4], [-11, .7, -14.4]], { bent: true });
+  M.pad = box(-21, -12, 11.4, 14.6, .35, { side: C.pink }); boxEdges(-21, -12, 11.4, 14.6, .35); rail('rail', [[-22, .55, 18], [-10, .55, 18]], { bent: true });
+  rail('rail', bend([[9, .55, -21.5], [22, .55, -21.5], [35, .55, -14], [35, .55, 14], [22, .55, 21.5], [9, .55, 21.5]], 4), { bent: true }); lay = null;
+  LETTERS = [['B', -6.2, 4.7, 3], ['A', 19, 2.6, 0], ['R', -14, 8.8, -23.8], ['K', -35.8, 9.9, 10]]; SPAWN = { x: -33.2, z: -5.6, dx: .75, dz: .66 }; MENU = { x: -28.5, z: -14.5 };
+}
+const BUILD = { city, bowl: bigBowl, pipe: halfPipe, plaza, flow };
+export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = 0; for (const k in M) delete M[k]; PACE = lay = null; BUILD[parkId](); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
 /* ---------- height lookup: o = { h, gx, gz, nx, ny, nz, kind } ---------- */
 export function ground(x, z, o) {
   o.h = 0; o.gx = o.gz = 0; o.kind = 0;
   if (x < -X || x > X || z < -Z || z > Z) { o.h = rim; o.nx = o.nz = 0; o.ny = 1; return o; }
-  for (let i = 0; i < features.length; i++) if (features[i].h(x, z, o) && i === 0) break;      // the bowl deck owns its area
+  for (let i = 0; i < features.length; i++) if (features[i].h(x, z, o) && features[i].own) break;      // the bowl deck owns its area
   const l = 1 / Math.hypot(o.gx, 1, o.gz); o.nx = -o.gx * l; o.ny = l; o.nz = -o.gz * l; return o;
 }
 const tmp = {}; export const heightAt = (x, z) => ground(x, z, tmp).h;
+const wallH = (x, z) => { const L = LOOK; return Math.abs(z) > Z ? (z < 0 ? L.back : L.front) + (L.tilt || 0) * x : x > 0 ? L.side2 ?? L.side : L.side; };   // drawn height of the brick walls
+export const wallTop = (x, z) => Math.abs(x) >= X || Math.abs(z) >= Z ? wallH(x, z) : heightAt(x, z);
 
 /* ---------- drawing ---------- */
 export function buildPark() {
-  const G = new Geo(); features.forEach(f => f.mesh(G));
+  const G = new Geo(); features.forEach(f => { const k0 = G.k.length; f.mesh(G); if (f.base) for (let i = k0; i < G.k.length; i++) G.p[i * 3 + 1] += f.base(G.p[i * 3], G.p[i * 3 + 2]); });
+  if (parkId === 'plaza') G.grid(1, 1, (a, b) => ({ p: [-12 + a * (X + 12), 0, -Z + b * 2 * Z], n: [0, 1, 0], u: -12 + a * (X + 12), v: -Z + b * 2 * Z }), C.floor, 6);
   if (parkId === 'city') { G.grid(1, 1, (a, b) => ({ p: [-3 + a * 36, 0, -Z + b * 48], n: [0, 1, 0], u: -3 + a * 36, v: -Z + b * 48 }), C.floor, 6); G.grid(1, 1, (a, b) => ({ p: [-X + a * 30, 0, -5 + b * 29], n: [0, 1, 0], u: -X + a * 30, v: -5 + b * 29 }), C.floor, 6); }
   for (const r of rails) { const post = (x, y, z) => G.tube([[x, heightAt(x, z), z], [x, y, z]], .045, C.ink);
     if (r.kind === 'coping') G.tube(r.pts, .075, C.orange, r.closed); else if (r.kind === 'ledge') G.tube(r.pts, .04, C.steel);
     else { G.tube(r.pts, .075, '#e8344e'); if (r.bent) { const n = Math.round(r.len / 2.3); for (let i = 0; i <= n; i++) { const at = Math.min(r.len - .05, Math.max(.05, i / n * r.len)), s = r.segs.find(s => at <= s.s + s.L), t = (at - s.s) / s.L; post(...s.a.map((v, k) => v + (s.b[k] - v) * t)); } } else for (const s of r.segs) { const n = Math.max(1, Math.round(s.L / 2.2)); for (let i = 0; i <= n; i++) { const t = Math.min(.98, Math.max(.02, i / n)), p = s.a.map((v, k) => v + (s.b[k] - v) * t); post(p[0], p[1], p[2]); } } } }
   const fence = (pts, h) => { G.tube(pts.map(p => [p[0], p[1] + h, p[2]]), .035, C.steel); G.tube(pts.map(p => [p[0], p[1] + h * .55, p[2]]), .025, C.steel); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.1)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n; G.tube([[x, a[1], z], [x, a[1] + h, z]], .025, C.steel, false, 5); } } };
-  if (parkId === 'city') { fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95); } if (parkId === 'pipe') for (const k of [-1, 1]) fence([[k * (X - .15), 3.6, -Z + .1], [k * (X - .15), 3.6, Z - .1]], .95);
+  if (parkId === 'city') { fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95); } if (parkId === 'pipe') for (const k of [-1, 1]) fence(Array.from({ length: 21 }, (_, i) => { const z = (-1 + i / 10) * (Z - .1); return [k * (X - .15), M.pipe.H(z), z]; }), .95);
   // brick walls round the park, taller at the back
-  const wall = (o, a, n, h) => { G.rect(o, a, [0, h, 0], n, C.brick, 2); const L = Math.hypot(...a), ux = a[0] / L, uz = a[2] / L; G.add(new T.BoxGeometry(L + .5, .22, .55), new T.Matrix4().makeRotationY(-Math.atan2(uz, ux)).setPosition(o[0] + a[0] / 2 - n[0] * .2, h + .1, o[2] + a[2] / 2 - n[2] * .2), C.cream, 0); };
-  const L = LOOK, w = 2 * X, dp = 2 * Z; wall([-X, 0, -Z], [w, 0, 0], [0, 0, 1], L.back); wall([-X, 0, Z], [w, 0, 0], [0, 0, -1], L.front); wall([-X, 0, -Z], [0, 0, dp], [1, 0, 0], L.side); wall([X, 0, -Z], [0, 0, dp], [-1, 0, 0], L.side);
+  const wall = (o, a, n) => { const [x0, , z0] = o, L = Math.hypot(...a), H = t => wallH(o[0] + a[0] * t - n[0], o[2] + a[2] * t - n[2]), h0 = H(0), h1 = H(1); G.grid(1, 1, (s, t) => { const h = h0 + (h1 - h0) * s; return { p: [x0 + a[0] * s, h * t, z0 + a[2] * s], n, e: [s * L, (1 - s) * L, t * h, (1 - t) * h], u: s * L, v: t * h }; }, C.brick, 2);
+    G.add(new T.BoxGeometry(L + .5, .22, .55), new T.Matrix4().makeRotationY(-Math.atan2(a[2], a[0])).multiply(new T.Matrix4().makeRotationZ(Math.atan2(h1 - h0, L))).setPosition(x0 + a[0] / 2 - n[0] * .2, (h0 + h1) / 2 + .1, z0 + a[2] / 2 - n[2] * .2), C.cream, 0); };
+  const L = LOOK, w = 2 * X, dp = 2 * Z; wall([-X, 0, -Z], [w, 0, 0], [0, 0, 1]); wall([-X, 0, Z], [w, 0, 0], [0, 0, -1]); wall([-X, 0, -Z], [0, 0, dp], [1, 0, 0]); wall([X, 0, -Z], [0, 0, dp], [-1, 0, 0]);
+  if (parkId === 'plaza') { const x = X + 5.5, z = 0, R = '#ff3b5c', Y2 = '#ffb02e', put = (g, X0, y, Z0, c, m = new T.Matrix4()) => G.add(g, m.setPosition(X0, y, Z0), c, 3); put(new T.CylinderGeometry(3.2, 3.2, .9, 20), x, .45, z, '#d81f45'); put(new T.CylinderGeometry(2.3, 2.5, 9, 20), x, 5, z, R); put(new T.CylinderGeometry(2.9, 2.9, .8, 20), x, 9.4, z, '#d81f45'); put(new T.SphereGeometry(2.4, 20, 10, 0, 6.3, 0, 1.6), x, 9.7, z, R); put(new T.CylinderGeometry(.6, .8, 1.1, 8), x, 12.5, z, Y2);
+    put(new T.CylinderGeometry(1.25, 1.25, 1.2, 14), x - 2.6, 7.2, z, Y2, new T.Matrix4().makeRotationZ(Math.PI / 2)); put(new T.CylinderGeometry(.5, .5, .5, 6), x - 3.3, 7.2, z, C.ink, new T.Matrix4().makeRotationZ(Math.PI / 2)); for (const k of [-1, 1]) put(new T.CylinderGeometry(.95, .95, 1.4, 12), x, 7.2, k * 2.7, Y2, new T.Matrix4().makeRotationX(Math.PI / 2)); }   // the giant hydrant behind the low end
   // light poles, trees, buildings and small props outside the riding area
   const at = (x, y, z, ry = 0, s = 1) => new T.Matrix4().makeRotationY(ry).scale(new T.Vector3(s, s, s)).setPosition(x, y, z);
   const zl = Z + 1.5, xl = X * .72, by = L.base, ty = by + 11; for (const [x, z] of parkId === 'pipe' ? [[-xl, -zl], [xl, -zl], [-xl, zl], [xl, zl]] : [[-xl, -zl], [0, -zl], [xl * .92, -zl], [-xl, zl], [2, zl], [xl, zl]]) { G.tube([[x, 0, z], [x, ty, z]], .13, C.ink); G.tube([[x, ty, z], [x, ty + .2, z - Math.sign(z) * 1.6]], .08, C.ink); G.add(new T.BoxGeometry(1.2, .25, .6), at(x, ty + .15, z - Math.sign(z) * 1.8), C.yellow, 3); }

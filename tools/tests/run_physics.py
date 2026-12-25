@@ -1,4 +1,4 @@
-"""Physics checks in a real browser. Needs: pip install playwright, and the server running (PLAY.bat).   python run_physics.py moves|jax|judge [url] [city|bowl|pipe]   (moves is for city)"""
+"""Physics checks in a real browser. Needs: pip install playwright, and the server running (PLAY.bat).   python run_physics.py moves|jax|judge [url] [city|bowl|pipe|plaza|flow]   (moves is for city)"""
 import sys, os, json
 from playwright.sync_api import sync_playwright
 what = sys.argv[1]; url = sys.argv[2] if len(sys.argv) > 2 else 'http://localhost:8080/'
@@ -13,5 +13,5 @@ with sync_playwright() as p:
         for n in pg.evaluate('PT.names'): print(f'{n:16}', json.dumps(pg.evaluate('n => PT.run(n)', n)))
     else:
         pg.evaluate("k => import('./js/config.js').then(m => { SKATE.sk.dog = m.DOGS[k]; })", what)
-        for s in (3, 91): print(park, what, s, json.dumps(pg.evaluate('s => PT.run("fuzz", s, 5)', s)))
+        for s in (3, 91): print(park, what, s, json.dumps(pg.evaluate('s => PT.run("fuzz", s, 4)', s)))
     print('console:', err or 'clean'); b.close()

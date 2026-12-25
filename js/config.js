@@ -7,18 +7,23 @@ export const CFG = {
   speed: { cruise: 11.5, pushAccel: 9, fastBoost: 1.18, brakeTo: 3.5, brakeForce: 14, drag: .35, max: 21, afterBail: 6 },
   turn: { rate: 135, brakeRate: 200, lean: 24 },
   pop: { min: 5.6, max: 9.4, chargeTime: .55, vertShare: .5, coyote: .14 },
-  air: { spin: 400, spinDelay: .11, alignRate: 260, launchSpeed: 2.2, vertAngle: 65, maxLandAngle: 62 },
-  tricks: { flipTime: .42, finishAt: .6, buffer: .28 },
+  air: { spin: 400, fast: 1.5, over: 3.4, spinDelay: .11, alignRate: 260, launchSpeed: 2.2, vertAngle: 65, maxLandAngle: 62 },
+  tricks: { flipTime: .42, finishAt: .6, buffer: .28, pairTime: .55 },   // pairTime: longest gap between the two buttons of a two-button trick
   grind: { snap: 1.7, snapTouch: 2.5, below: 1.0, above: 1.7, minSpeed: 7, buffer: .4, exitHop: 2.4, control: 2.3, drift: .8, grow: .17 },   // snap: how far a rail can grab you (snapTouch on phones)
-  manual: { window: .5, landWindow: .6, control: 2.3, drift: .75, grow: .16 },   // window: longest gap between up and down; landWindow: how early before landing it still counts
+  manual: { window: .5, landWindow: .6, control: 2.3, drift: .75, grow: .16, flatTime: 1.5 },   // window: longest gap between up and down; landWindow: how early before landing it still counts
+  lip: { straight: .3, min: .55, max: 5, control: 2.3, drift: .7, grow: .2 },   // straight: how straight up you must ride for a lip trick instead of a grind
+  wall: { need: .8, time: 1.5, fall: .3, kick: .3, kickUp: 6.5 },
+  revert: { early: .35, late: .5, extra: .35 },   // seconds before and after landing on a ramp that a revert counts, and the extra time it keeps a combo alive
   // Balance meter: 0 is the middle, 1 is the edge. control = meter halves per second at full push. drift = pull after the calm start, grow = extra pull each second.
   balance: { calm: .5, calmDrift: .1, maxDrift: 1.6, grace: .35, ignore: .45, tap: .45, ramp: .16, phoneHelp: .75, warn: .6, danger: .82 },   // grace: time at the edge before a bail. ignore: how long the press that started it is ignored. tap, ramp: a key starts at this strength and reaches full after this long
-  touch: { radius: 50, dead: .08, full: .9, flick: 26, flickMs: 130 },   // stick size, dead middle, where full steering starts, flick distance (screen points) and time
+  touch: { radius: 50, dead: .08, full: .9, flick: 26, flickMs: 130, sizes: [['small', .85], ['medium', 1], ['large', 1.18]], fades: [['faint', .4], ['half', .6], ['strong', .8], ['solid', 1]], reach: 1.5 },   // sizes, fades: choices for the phone buttons. reach: how far outside a button a thumb still counts. stick size, dead middle, where full steering starts, flick distance (screen points) and time
   pad: { dead: .1 },        // controller stick dead middle
   bail: { time: 1.05, wallSpeed: 13 },
   wallDepth: .28, stepUp: .14, ledgeForgive: .5,
 
-  score: { kickflip: 100, heelflip: 100, shuvit: 90, spin180: 100, vertAir: 150, grab: 60, grabPerSec: 260, grindStart: 100, grindPerSec: 320, manualStart: 50, manualPerSec: 190,
+  score: { spin180: 100, vertAir: 150, grab: 60, grabPerSec: 260, grindStart: 100, grindPerSec: 320, manualStart: 50, manualPerSec: 190, flat: 150, flatBoost: 1.5, nollie: 60, revert: 100, lipStart: 200, lipPerSec: 380, wallStart: 150, wallPerSec: 350, walljump: 200, wallplant: 200, switchBonus: 1.2,
+           meterTrick: .04, meterBank: [.45, 7000],   // Zoomies meter: how much each trick adds, and the most a banked combo adds (reached at this many points)
+          
            repeat: [1, .75, .5, .35, .25], comboGrace: .42, letter: 750, allLetters: 7500 },
   run: { seconds: 120 },
   ranks: [[90000, 'Best in Show'], [25000, 'Very Good Boy'], [0, 'Good Boy']],
