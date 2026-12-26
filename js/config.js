@@ -36,11 +36,19 @@ export const CFG = {
 // Stats go from 1 to 5. speed: top speed. spin: turning in the air and flip speed. balance: how calm the meters are.
 const RIDE = { speed: [.86, .9, .95, 1, 1.065, 1.13], spin: [.8, .86, .93, 1, 1.14, 1.28], flip: [.85, .9, .95, 1, 1.12, 1.25], balance: [1.4, 1.3, 1.15, 1, .84, .68] };
 const ride = (Speed, Spin, Balance) => ({ speed: RIDE.speed[Speed], spin: RIDE.spin[Spin], flip: RIDE.flip[Spin], balance: RIDE.balance[Balance], stats: { Speed, Spin, Balance } });
-// trick: this dog's own special (its look is in dog.js). bark: how high the voice is. star: always loaded. The others load the first time they are picked.
+// back: extra room for a fluffy back in upside-down tricks. trick: this dog's own special (its look is in dog.js). bark: how high the voice is. star: always loaded. The others load the first time they are picked.
 export const DOGS = {
   jax:   { name: 'Jax',   star: true, file: 'assets/jax.glb',   scale: 1.62, ...ride(5, 5, 5), bark: 1.25, color: '#19a7ff', color2: '#ffd23e', line: 'Frisbee champion of the world', trick: { name: 'Frisbee Legend', pose: 'frisbee' } },
   judge: { name: 'Judge', star: true, file: 'assets/judge.glb', scale: 1.82, ...ride(5, 3, 5), bark: .8, color: '#ff3b5c', color2: '#c6ff3d', line: 'Home run hitter, very smooth', trick: { name: 'Home Run', pose: 'homerun' } },
   husky: { name: 'Husky', file: 'assets/breeds/husky.glb', scale: 1.7, ...ride(5, 3, 3), bark: .9, howl: true, color: '#3f7fb5', color2: '#8fd3f0', line: 'Born to pull, happy to push', trick: { name: 'Howl at the Moon', pose: 'howl' } },
   beagle: { name: 'Beagle', file: 'assets/breeds/beagle.glb', scale: 1.55, ...ride(3, 4, 4), bark: 1.05, color: '#e8622a', color2: '#ffd23e', line: 'Follows the nose, finds the line', trick: { name: 'On the Scent', pose: 'scent' } },
-  dachshund: { name: 'Dachshund', file: 'assets/breeds/dachshund.glb', scale: 1.42, ...ride(2, 4, 5), bark: 1.5, color: '#f0b33a', color2: '#d23b2f', line: 'Long, low and hard to knock over', trick: { name: 'Hot Dog', pose: 'hotdog' } }
+  dachshund: { name: 'Dachshund', file: 'assets/breeds/dachshund.glb', scale: 1.42, ...ride(2, 4, 5), bark: 1.5, color: '#f0b33a', color2: '#d23b2f', line: 'Long, low and hard to knock over', trick: { name: 'Hot Dog', pose: 'hotdog' } },
+  labrador: { name: 'Labrador', file: 'assets/breeds/labrador.glb', scale: 1.76, ...ride(4, 3, 4), bark: 0.9, color: '#3f9a4a', color2: '#ffd23e', line: 'Will do anything for a snack', trick: { name: 'Big Splash', pose: 'splash' } },
+  golden: { name: 'Golden', file: 'assets/breeds/golden.glb', scale: 1.7, ...ride(3, 3, 5), bark: 0.95, color: '#3b6fbf', color2: '#ffd23e', line: 'Everybody is a best friend', trick: { name: 'Fetch Times Three', pose: 'juggle' } },
+  shepherd: { name: 'Shepherd', file: 'assets/breeds/shepherd.glb', scale: 1.8, ...ride(4, 3, 4), bark: 0.78, color: '#c23030', color2: '#f3e2c2', line: 'Keeping this park safe', trick: { name: 'Siren Patrol', pose: 'siren' } },
+  collie: { name: 'Collie', file: 'assets/breeds/collie.glb', scale: 1.6, ...ride(5, 4, 2), bark: 1.1, color: '#cf5a2e', color2: '#27c4b6', line: 'Too clever, never tired', trick: { name: 'Round Up', pose: 'herd' } },
+  boxer: { name: 'Boxer', file: 'assets/breeds/boxer.glb', scale: 1.74, ...ride(4, 3, 3), bark: 0.85, color: '#38629c', color2: '#ff5a3c', line: 'Light on the paws', trick: { name: 'Knockout', pose: 'punch' } },
+  jackrussell: { name: 'Jack Russell', file: 'assets/breeds/jackrussell.glb', scale: 1.48, ...ride(4, 5, 2), bark: 1.4, color: '#cc2f42', color2: '#8fd3f0', line: 'Small dog, huge springs', trick: { name: 'Jackflip', pose: 'jackflip' } },
+  aussie: { name: 'Aussie', file: 'assets/breeds/aussie.glb', scale: 1.64, ...ride(4, 4, 3), bark: 1.0, color: '#4f9a9a', color2: '#ff8a2b', line: 'What goes around comes around', trick: { name: 'Boomerang', pose: 'boomerang' } },
+  pomeranian: { name: 'Pomeranian', file: 'assets/breeds/pomeranian.glb', scale: 1.4, back: .1, ...ride(2, 5, 3), bark: 1.7, color: '#9259b5', color2: '#ff9ecb', line: 'Mostly fluff, all attitude', trick: { name: 'Big Fluff', pose: 'fluff' } }
 };

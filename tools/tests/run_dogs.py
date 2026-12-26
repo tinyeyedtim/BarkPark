@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.route('**/breeds/*', lambda r: r.abort()); pg.click('text=Skate!'); pg.click('#more'); pg.wait_for_timeout(500); t = pg.inner_text('#breed small'); ok('without internet it says so and keeps the dog you had', 'internet' in t and pg.evaluate("document.querySelector('#breeds [data-act=run]').disabled"), t); pg.unroute('**/breeds/*')
     for k in breeds:
         pg.click(f'#kinds [data-dog={k}]'); pg.wait_for_function('k=>!!SKATE.views[k]', arg=k); pg.wait_for_timeout(500); s = pg.evaluate("k=>({seen:Object.keys(SKATE.views).filter(d=>SKATE.views[d].root.visible),name:document.querySelector('#breed b').textContent})", k); ok(k + ' stands in the menu, alone', s['seen'] == [k] and s['name'] == D[k]['name'], s); out and pg.screenshot(path=f'{out}/dogs_{k}.png')
-    ok('each breed is fetched once', all(got.count(k + '.glb') <= 2 for k in breeds), got); pg.click('#breeds [data-go=select]'); pg.wait_for_timeout(300); ok('Dog button names the breed', D[breeds[-1]]['name'] in pg.inner_text('#more')); out and pg.screenshot(path=f'{out}/dogs_select.png')
+    ok('each breed is fetched once', all(1 <= got.count(k + '.glb') <= 1 + (k == breeds[0]) for k in breeds), got); pg.click('#breeds [data-go=select]'); pg.wait_for_timeout(300); ok('the middle card names the breed', D[breeds[-1]]['name'] in pg.inner_text('#more')); out and pg.screenshot(path=f'{out}/dogs_select.png')
     for k in D:
         if D[k].get('star'): pg.click(f'#select .dog[data-dog={k}]'); pg.click('#select [data-act=free]')
         else: pg.click('#more'); pg.click(f'#kinds [data-dog={k}]'); pg.click('#breeds [data-act=free]')

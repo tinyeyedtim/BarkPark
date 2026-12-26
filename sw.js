@@ -10,6 +10,7 @@ const FILES = [
   'fonts/sedgwick.woff2',
   'js/art.js',
   'js/audio.js',
+  'js/builder.js',
   'js/combo.js',
   'js/config.js',
   'js/dog.js',

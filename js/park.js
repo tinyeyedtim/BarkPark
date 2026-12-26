@@ -21,7 +21,7 @@ const col = new T.Color();
 export class Geo {
   constructor() { this.p = []; this.n = []; this.c = []; this.e = []; this.k = []; this.uv = []; this.i = []; }
   v(p, n, c, e, k, u, v) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.c.push(c.r, c.g, c.b); this.e.push(e[0], e[1], e[2], e[3]); this.k.push(k); this.uv.push(u, v); return this.k.length - 1; }
-  tri(a, b, c) { const P = this.p, N = this.n, q = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], A = q(a), B = q(b), D = q(c), ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2];
+  tri(a, b, c) { const P = this.p, N = this.n, A = a * 3, B = b * 3, D = c * 3, ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[D] - P[A], vy = P[D + 1] - P[A + 1], vz = P[D + 2] - P[A + 2];
     const s = (uy * vz - uz * vy) * N[a * 3] + (uz * vx - ux * vz) * N[a * 3 + 1] + (ux * vy - uy * vx) * N[a * 3 + 2]; s >= 0 ? this.i.push(a, b, c) : this.i.push(a, c, b); }
   grid(ni, nj, fn, color, kind) { const c = new T.Color(color), id = []; for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) { const q = fn(i / ni, j / nj); id.push(this.v(q.p, q.n, c, q.e || [9, 9, 9, 9], kind, q.u, q.v)); }
     for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { const a = id[i * (nj + 1) + j], b = id[(i + 1) * (nj + 1) + j]; this.tri(a, b, b + 1); this.tri(a, b + 1, a + 1); } }
@@ -89,7 +89,7 @@ class Radial {             // a profile swept around a centre. dir 1 = rises goi
 
 /* ----- the raised deck with the peanut bowl ----- */
 const BOWL = { y: 2.25, x0: -X, x1: -3, z0: -Z, z1: -5, A: [-22, -14.7, 6.3], B: [-11, -14.4, 5.1], w: 2.9, deep: 3.3, shallow: 2.4 };
-export function bowlSD(x, z) { const { A, B } = BOWL, a = Math.hypot(x - A[0], z - A[1]) - A[2], b = Math.hypot(x - B[0], z - B[1]) - B[2], k = 3.2, h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; }
+export function bowlSD(x, z) { const { A, B } = BOWL, p = x - A[0], q = z - A[1], r = x - B[0], s = z - B[1], a = Math.sqrt(p * p + q * q) - A[2], b = Math.sqrt(r * r + s * s) - B[2], k = 3.2, h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; }
 const bowlH = (x, z) => { const d = -bowlSD(x, z); if (d <= 0) return BOWL.y; const t = T.MathUtils.smoothstep(x, -21, -12), D = BOWL.deep + (BOWL.shallow - BOWL.deep) * t, q = 1 - Math.min(1, d / BOWL.w), S = .8, m2 = 1 - (1 - S) ** 2; return BOWL.y - D * (1 - (1 - Math.sqrt(1 - q * q * m2)) / S); };
 const bowl = { h(x, z, o) { if (x > BOWL.x1 || z > BOWL.z1) return false; o.h = bowlH(x, z); o.kind = 0; if (bowlSD(x, z) < 0) { const e = .004; o.gx = (bowlH(x + e, z) - bowlH(x - e, z)) / (2 * e); o.gz = (bowlH(x, z + e) - bowlH(x, z - e)) / (2 * e); } else o.gx = o.gz = 0; return true; },
   outline(d) { const pts = [], N = 72, { A, B } = BOWL; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, c = [(A[0] + B[0]) / 2 + Math.cos(a) * 14, -14.5 + Math.sin(a) * 11]; let x = c[0], z = c[1];
@@ -104,13 +104,15 @@ const bowl = { h(x, z, o) { if (x > BOWL.x1 || z > BOWL.z1) return false; o.h = 
     G.rect([BOWL.x0, 0, BOWL.z1], [30, 0, 0], [0, BOWL.y, 0], [0, 0, 1], C.peach, 0); G.rect([BOWL.x1, 0, BOWL.z0], [0, 0, 19], [0, BOWL.y, 0], [1, 0, 0], C.peach, 0); } };
 
 /* ----- a park-sized concrete bowl: round pods and channels melted together, with ramps out to the deck ----- */
-const seg = (x, z, s) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1]; if (!dx && !dz) return { t: 0, d: Math.hypot(x - s.a[0], z - s.a[1]) }; const t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz || 1), u = Math.min(1, Math.max(0, t)); return { t, d: Math.hypot(x - s.a[0] - dx * u, z - s.a[1] - dz * u) }; };
+const seg = (x, z, s) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1]; if (!dx && !dz) return { t: 0, d: Math.sqrt((x - s.a[0]) ** 2 + (z - s.a[1]) ** 2) }; const t = ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz || 1), u = Math.min(1, Math.max(0, t)); return { t, d: Math.sqrt((x - s.a[0] - dx * u) ** 2 + (z - s.a[1] - dz * u) ** 2) }; };
 const ss = T.MathUtils.smoothstep;
 class Pool {
   constructor(o) { Object.assign(this, { top: () => o.Y, slope: 0 }, o); features.push(this); const pts = this.pts = []; let [x, z] = o.from; const n = {}; for (let i = 0; i < 80; i++) { this.g(x, z, n); const d = this.sd(x, z) * .8; x -= n.x * d; z -= n.z * d; }
     const x0 = x, z0 = z, st = .4; for (let i = 0; i < 2000; i++) { pts.push([x, z]); this.g(x, z, n); x += -n.z * st; z += n.x * st; for (let k = 0; k < 3; k++) { this.g(x, z, n); const d = this.sd(x, z) * .8; x -= n.x * d; z -= n.z * d; } if (i > 8 && Math.hypot(x - x0, z - z0) < st * .8) break; } }   // walk round the lip once
-  sd(x, z) { let m = 1e9; for (const s of this.shapes) { const d = seg(x, z, s).d - s.r, h = Math.max(this.k - Math.abs(m - d), 0) / this.k; m = Math.min(m, d) - h * h * this.k * .25; } return m; }
-  g(x, z, n) { const e = .01, a = this.sd(x + e, z) - this.sd(x - e, z), b = this.sd(x, z + e) - this.sd(x, z - e), l = Math.hypot(a, b) || 1; n.x = a / l; n.z = b / l; return n; }
+  // how far a place is from the lip, below 0 inside. Asked hundreds of thousands of times while a park is drawn, so the numbers are laid out once and it avoids Math.hypot, which is slow
+  sd(x, z) { let F = this.fast; if (!F) { F = this.fast = new Float64Array(this.shapes.length * 6); this.shapes.forEach((s, i) => { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1]; F.set([s.a[0], s.a[1], dx, dz, dx * dx + dz * dz || 1, s.r], i * 6); }); }
+    const K = this.k; let m = 1e9; for (let i = 0; i < F.length; i += 6) { const px = x - F[i], pz = z - F[i + 1], dx = F[i + 2], dz = F[i + 3]; let t = (px * dx + pz * dz) / F[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = px - dx * t, ez = pz - dz * t, d = Math.sqrt(ex * ex + ez * ez) - F[i + 5], g = m > d ? m - d : d - m; if (d < m) m = d; if (g < K) { const h = (K - g) / K; m -= h * h * K * .25; } } return m; }
+  g(x, z, n) { const e = .01, a = this.sd(x + e, z) - this.sd(x - e, z), b = this.sd(x, z + e) - this.sd(x, z - e), l = Math.sqrt(a * a + b * b) || 1; n.x = a / l; n.z = b / l; return n; }
   depth(x, z) { let D = this.deep(x, z); for (const s of this.shapes) if (s.out) { const q = seg(x, z, s); if (q.t > 0) D *= 1 - ss(q.t, .25, 1) * (1 - ss(q.d, s.r + 1, s.r + 4)); } return D; }
   y(x, z) { const d = -this.sd(x, z); if (d <= 0) return this.top(x, z); const q = 1 - Math.min(1, d / this.w), S = .8, m2 = 1 - (1 - S) ** 2; let y = this.top(x, z) - this.depth(x, z) * (1 - (1 - Math.sqrt(1 - q * q * m2)) / S); for (const b of this.bumps) y += b.h * (1 - ss(Math.hypot(x - b.x, z - b.z), b.r0, b.r1)); return y; }
   h(x, z, o) { o.h = this.y(x, z); o.kind = 0; if (this.sd(x, z) < 0) { const e = .004; o.gx = (this.y(x + e, z) - this.y(x - e, z)) / (2 * e); o.gz = (this.y(x, z + e) - this.y(x, z - e)) / (2 * e); } else { o.gx = this.slope; o.gz = 0; } return true; }

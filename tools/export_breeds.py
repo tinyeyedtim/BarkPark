@@ -6,11 +6,11 @@ src, out, *names = sys.argv[sys.argv.index('--') + 1:]; sys.dont_write_bytecode 
 TARGET = {'Body': 9500, 'Tail': 1300, 'Ear_l': 350, 'Ear_r': 350, 'Bandana': 1000, 'Eye_l': 720, 'Eye_r': 720, 'Nose': 260, 'Tongue': 260}; TAIL = {'Husky': 2200, 'Pomeranian': 2600, 'Golden': 1800, 'Collie': 1800}
 FLAT = {'Nose': (.012, .010, .010), 'Tongue': (.75, .20, .27)}
 BANDANA = {'Husky': (.03, .22, .42), 'Beagle': (.70, .16, .03), 'Dachshund': (.72, .42, .03), 'Labrador': (.08, .32, .10), 'Golden': (.05, .16, .50), 'Shepherd': (.55, .03, .03), 'Collie': (.62, .10, .04), 'Boxer': (.04, .12, .30), 'JackRussell': (.60, .03, .05), 'Aussie': (.10, .30, .30), 'Pomeranian': (.30, .10, .45)}
-EYES = {'Husky': 'ice'}
+EYES = {'Husky': 'ice'}; COAT = {'Labrador': 1}   # which coat of the breed (0 = the first). A black Labrador would look like Judge
 lin = lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
 hexa = lambda h: tuple(lin(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)); mix = lambda a, b, t: tuple(x + (y - x) * t for x, y in zip(a, b))
 for n in names:
-    bpy.ops.wm.open_mainfile(filepath=f'{src}/breed_{n}.blend', use_scripts=False); _, main, dark, second, white = BREEDS[n]['coats'][0]; main, dark, second, white = map(hexa, (main, dark, second, white))
+    bpy.ops.wm.open_mainfile(filepath=f'{src}/breed_{n}.blend', use_scripts=False); _, main, dark, second, white = BREEDS[n]['coats'][COAT.get(n, 0)]; main, dark, second, white = map(hexa, (main, dark, second, white))
     eye = bpy.data.images.load(f'{src}/T_DogEye_Jax.png'); W, H = eye.size; px = eye.pixels[:]; parts = []
     for o in [o for o in bpy.data.objects if o.type == 'MESH']:
         k = o.name.split('_', 1)[1]; me = o.data

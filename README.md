@@ -28,8 +28,16 @@ Each has its own speed, spin and balance, and its own special: with a full Zoomi
 - **Husky**: Howl at the Moon
 - **Beagle**: On the Scent
 - **Dachshund**: Hot Dog
+- **Labrador**: Big Splash
+- **Golden**: Fetch Times Three
+- **Shepherd**: Siren Patrol
+- **Collie**: Round Up
+- **Boxer**: Knockout
+- **Jack Russell**: Jackflip
+- **Aussie**: Boomerang
+- **Pomeranian**: Big Fluff
 
-Jax and Judge are always loaded. The breeds are under "More dogs" and load (about half a megabyte each) the first time they are picked.
+Jax and Judge are always loaded. The breeds are behind the middle card, "More dogs". They are about 0.3 MB each and load quietly once that list is open.
 
 ## Controls
 | Move | Keyboard | Controller (Xbox / PS) | Phone buttons | Phone Minimal |
@@ -61,8 +69,9 @@ The pause menu has a Zoom button that brings the camera closer to your dog. Phon
 
 ## Files
 - `js/` game code: `park.js` (map), `skater.js` (physics), `tricks.js` (trick names), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
+- `js/builder.js` works out the other parks on a second processor core while you are in the menus, so changing park is quick. Check with `tools/tests/run_lag.py`
 - To add a park: write its layout function in `js/park.js`, its murals in `DECOR` in `js/art.js`, and its name in `PARKS`
-- To add a dog: export its model with `tools/export_breeds.py` and add it to `DOGS` in `js/config.js`; its special's pose and props are in `js/dog.js`. Check with `tools/tests/run_dogs.py`, and `run_looks.py`, which measures and photographs every pose. Do not list breed files in `sw.js`
+- To add a dog: export its model with `tools/export_breeds.py`, shrink it with `tools/shrink_glb.py`, and add it to `DOGS` in `js/config.js`; its special's pose and props are in `js/dog.js`. Check with `tools/tests/run_dogs.py`, and `run_looks.py`, which measures and photographs every pose. Do not list breed files in `sw.js`
 - `assets/` the dog models (`breeds/` holds the ones loaded when picked); `fonts/` two open fonts; `lib/` Three.js
 - `manifest.webmanifest`, `icons/` and `sw.js` let phones install the game from the browser menu and play offline. List new game files in `sw.js`. Check with `tools/tests/run_app.py`.
 - `tools/` local server, tests, and the scripts that made the models and the Three.js file. Not needed to play.
