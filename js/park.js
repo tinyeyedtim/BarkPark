@@ -47,7 +47,7 @@ const join = (...rs) => { let pts = rs[0].pts; const d = (a, b) => Math.hypot(a[
 const D2 = Math.PI / 180;
 
 class Extrude {            // a side profile pulled along a straight line. yaw is the uphill direction (0 = +x, 90 = +z)
-  constructor(ox, oz, yaw, w0, w1, segs, o = {}) { Object.assign(this, { ox, oz, w0, w1, o }); this.c = Math.round(Math.cos(yaw * D2) * 1e6) / 1e6; this.s = Math.round(Math.sin(yaw * D2) * 1e6) / 1e6; this.pr = profile(segs); this.base = lay; features.push(this); }
+  constructor(ox, oz, yaw, w0, w1, segs, o = {}) { Object.assign(this, { ox, oz, w0, w1, o }); this.c = Math.round(Math.cos(yaw * D2) * 1e6) / 1e6; this.s = Math.round(Math.sin(yaw * D2) * 1e6) / 1e6; this.pr = profile(segs); this.base = o.lay || lay; features.push(this); }
   P(u, w) { return [this.ox + u * this.c - w * this.s, this.oz + u * this.s + w * this.c]; }
   h(x, z, o) { const dx = x - this.ox, dz = z - this.oz, u = dx * this.c + dz * this.s, w = -dx * this.s + dz * this.c; if (u < 0 || u > this.pr.W || w < this.w0 || w > this.w1) return false;
     const s = this.pr.at(u), B = this.base, y = s.f(u - s.u0) + (B ? B(x, z) : 0); if (y <= o.h) return false; const d = s.d(u - s.u0); o.h = y; o.gx = d * this.c + (B ? B.gx : 0); o.gz = d * this.s; o.kind = s.stairs ? 'stairs' : s.kind; return true; }
@@ -295,13 +295,19 @@ function mega() { // a wooden mega park: drop in from a tower, clear the big gap
   LETTERS = [['B', x1 + 3.4, 4.5, 1.4], ['A', 4.4, 4.3, -14.5], ['R', 39.4, 6.2, -9], ['K', 9.8, 3.7, 12]]; SPAWN = { x: -36, z: 0, dx: 1, dz: 0 }; MENU = { x: 30, z: 3 };
 }
 const BUILD = { city, bowl: bigBowl, pipe: halfPipe, plaza, flow, yard, mega };
-export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = 0; for (const k in M) delete M[k]; PACE = lay = null; BUILD[parkId](); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
+// Journey courses and the world map are parks too. They live in levels.js and scenery.js and sign up here.
+export const addPark = (id, fn) => { BUILD[id] = fn; };
+export function setPark(o) { X = o.X; Z = o.Z; rim = o.rim ?? 9; LOOK = { back: 0, front: 0, side: 0, base: 0, lot: -4, ...o.look }; LETTERS = o.letters || LETTERS; SPAWN = o.spawn; MENU = o.menu || { x: SPAWN.x, z: 0 }; }
+let INDEX = null; const CUT = 8;   // a long course is cut into short stretches, so finding the ground only looks at the pieces close by
+function indexCourse() { INDEX = Array.from({ length: Math.ceil(2 * X / CUT) + 1 }, () => []); for (const f of features) { const a = f.x0 ?? f.ox, b = f.x1 ?? f.ox + f.pr.W; for (let i = Math.max(0, Math.floor((a + X) / CUT)); i <= Math.min(INDEX.length - 1, Math.floor((b + X) / CUT)); i++) INDEX[i].push(f); } }
+export { Extrude, rail, features, line, flat, arcUp, bend };
+export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
 /* ---------- height lookup: o = { h, gx, gz, nx, ny, nz, kind } ---------- */
 export function ground(x, z, o) {
   o.h = 0; o.gx = o.gz = 0; o.kind = 0;
   if (x < -X || x > X || z < -Z || z > Z) { o.h = rim; o.nx = o.nz = 0; o.ny = 1; return o; }
-  for (let i = 0; i < features.length; i++) if (features[i].h(x, z, o) && features[i].own) break;      // the bowl deck owns its area
+  const list = INDEX ? INDEX[Math.floor((x + X) / CUT)] : features; for (let i = 0; i < list.length; i++) if (list[i].h(x, z, o) && list[i].own) break;      // the bowl deck owns its area
   const l = 1 / Math.hypot(o.gx, 1, o.gz); o.nx = -o.gx * l; o.ny = l; o.nz = -o.gz * l; return o;
 }
 const tmp = {}; export const heightAt = (x, z) => ground(x, z, tmp).h;

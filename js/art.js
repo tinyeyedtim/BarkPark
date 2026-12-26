@@ -184,10 +184,10 @@ class Decals extends Geo { patch(ni, nj, f, cell) { const [u, v, w, h] = CELL[ce
   wall(cx, cy, cz, nx, nz, w, h, cell) { const rx = nz, rz = -nx; this.patch(1, 1, (a, b) => ({ p: [cx + rx * (b - .5) * w + nx * .02, cy + (a - .5) * h, cz + rz * (b - .5) * w + nz * .02], n: [nx, 0, nz] }), cell); }
   ramp(e, i, w0, w1, a0, a1, cell) { this.patch(8, 1, (a, b) => sit(e, e.spot(i, a0 + (a1 - a0) * a, w0 + (w1 - w0) * b, .015)), cell); }
   round(e, i, t0, t1, a0, a1, cell, fl) { this.patch(8, 10, (a, b) => sit(e, e.spot(i, a0 + (a1 - a0) * a, t0 + (t1 - t0) * (fl ? 1 - b : b), .015)), cell); } }
-let shared = null, SMALL = false;
-export function buildScene(scene, { small = false } = {}) { SMALL = small; U.tNoise.value = noiseTexture(); const lot = new T.Mesh(new T.PlaneGeometry(320, 320), new T.MeshBasicMaterial({ color: '#8a7488' })); lot.rotation.x = -Math.PI / 2; scene.add(lot);
+let shared = null, SMALL = false; export let world = null;   // world: sky and far ground. In Journey it travels along with the dog
+export function buildScene(scene, { small = false } = {}) { SMALL = small; U.tNoise.value = noiseTexture(); world = new T.Group(); scene.add(world); scene = world; const lot = new T.Mesh(new T.PlaneGeometry(320, 320), new T.MeshBasicMaterial({ color: '#8a7488' })); lot.rotation.x = -Math.PI / 2; scene.add(lot);
   const sky = new T.Mesh(new T.CylinderGeometry(150, 150, 120, 40, 1, true), new T.MeshBasicMaterial({ map: tex(skyline()), side: T.BackSide, fog: false, depthWrite: false })); sky.position.y = 45; sky.renderOrder = -2; scene.add(sky); const cap = new T.Mesh(new T.SphereGeometry(180, 16, 8), new T.MeshBasicMaterial({ color: '#2f6fae', side: T.BackSide, fog: false, depthWrite: false })); cap.renderOrder = -3; scene.add(cap);
-  shared = { atlas: tex(muralAtlas(small ? .6 : 1)), lot, sky }; }
+  shared = { atlas: tex(muralAtlas(small ? .6 : 1)), lot, sky, cap }; }
 // Big pieces, theme pieces and a few small ones, with some bare wall between them so the big ones stand out.
 const DECOR = {
   city(d, upRamp) { cityBowl();
@@ -213,14 +213,19 @@ const DECOR = {
     d.wall(-11, 2.4, -Z, 0, 1, 7, 3.5, 'airjax'); d.wall(4.4, 2.4, -Z, 0, 1, 7, 3.5, 'homerun'); d.wall(12.6, 2.3, -Z, 0, 1, 3, 3, 'plug'); d.wall(-12, 2, Z, 0, -1, 6.4, 3.2, 'barkhard'); d.wall(4, 2, Z, 0, -1, 6.4, 3.2, 'crewtags'); d.wall(12.6, 1.9, Z, 0, -1, 2.8, 2.8, 'streetbone'); },
   mega(d, upRamp) { upRamp(M.big, 0, 0, 8.4, 4.2, 'jax'); upRamp(M.big, 0, 10.5, 8, 4, 'judge'); upRamp(M.big, 0, -10.5, 8, 4, 'barkhard'); upRamp(M.big, 0, -17.6, 3.6, 3.6, 'skull'); upRamp(M.west, 0, 0, 4.2, 2, 'airjax'); upRamp(M.roll, 1, 1.5, 9, 4.5, 'k9'); upRamp(M.roll, 1, -14.5, 9, 4.5, 'sitstay'); upRamp(M.spine, 0, -14.5, 5.4, 2.7, 'airjax'); upRamp(M.south, 0, -7, 5.4, 2.6, 'homerun'); upRamp(M.south, 0, 1, 2.4, 2.4, 'crossed');
     d.wall(-8, 5, -Z, 0, 1, 7, 3.5, 'judge'); d.wall(12, 4.4, -Z, 0, 1, 3.6, 3.6, 'fastball'); d.wall(21, 4.2, -Z, 0, 1, 8, 4, 'homerun'); d.wall(-14, 4.4, Z, 0, -1, 6, 3, 'barkhard'); d.wall(20, 4.4, Z, 0, -1, 2.4, 2.4, 'streetbone'); d.wall(-X, 8.9, 0, 1, 0, 3.6, 1.8, 'crewtags'); } };
+export const floorTexture = (c, w, d) => { U.tFloor.value?.dispose(); U.tFloor.value = tex(c); U.fSize.value.set(w, d); };
+export const muralMesh = dg => { const m = new T.Mesh(dg, paper ||= paperMat()); m.receiveShadow = true; m.renderOrder = 1; return m; };
+export const isSmall = () => SMALL, sceneParts = () => shared;
+export { canvas, tex, paw, bone, crown, words, tennis, Decals, INK };
 export const cells = c => c ? Object.assign(CELL, c) : CELL;
 export function decals() { // where the murals go in whichever park is loaded
-  const d = new Decals(), upRamp = (e, i, m, w, h, cell) => { const s = e.pr.segs[i], a = h / s.len, o = (1 - a) * .45; d.ramp(e, i, m - w / 2, m + w / 2, o, o + a, cell); }; DECOR[parkId](d, upRamp);
-  const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.Float32BufferAttribute(d.p, 3)); dg.setAttribute('normal', new T.Float32BufferAttribute(d.n, 3)); dg.setAttribute('uv', new T.Float32BufferAttribute(d.uv, 2)); dg.setIndex(d.i); return dg; }
+  const d = new Decals(), upRamp = (e, i, m, w, h, cell) => { const s = e.pr.segs[i], a = h / s.len, o = (1 - a) * .45; d.ramp(e, i, m - w / 2, m + w / 2, o, o + a, cell); }; DECOR[parkId](d, upRamp); return decalGeo(d); }
+export function decalGeo(d) { const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.Float32BufferAttribute(d.p, 3)); dg.setAttribute('normal', new T.Float32BufferAttribute(d.n, 3)); dg.setAttribute('uv', new T.Float32BufferAttribute(d.uv, 2)); dg.setIndex(d.i); return dg; }
 let paper = null;   // one material for every park, so the graphics chip only prepares it once
 export function dressPark(group, dg) { // murals and floor paint
   seed = 11; U.tFloor.value?.dispose(); U.tFloor.value = tex(floorPaint(SMALL ? .8 : 1)); U.fSize.value.set(2 * X, 2 * Z); shared.lot.position.y = lotY();
-  const dm = new T.Mesh(dg, paper ||= toon(new T.MeshLambertMaterial({ map: shared.atlas, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide }))); dm.receiveShadow = true; dm.renderOrder = 1; group.add(dm); }
+  group.add(muralMesh(dg)); }
+const paperMat = () => toon(new T.MeshLambertMaterial({ map: shared.atlas, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: T.DoubleSide }));
 const BOWLSPOTS = [[4.35, .36, 2.1, 'jax'], [5.05, .36, 2.1, 'judge'], [1.95, .4, 2.1, 'zoomies'], [3.1, .3, 2.1, 'paw']];
 const cityBowl = () => { M.bowl.outlineAt = function (ang, depth) { // a spot on the bowl wall, seen from inside
   let x = -16.5 + Math.cos(ang) * 14, z = -14.5 + Math.sin(ang) * 11; const g = () => { const e = .01, gx = (bowlSD(x + e, z) - bowlSD(x - e, z)) / .02, gz = (bowlSD(x, z + e) - bowlSD(x, z - e)) / .02, l = Math.hypot(gx, gz) || 1; return [gx / l, gz / l]; };

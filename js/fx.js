@@ -19,6 +19,7 @@ export class FX {
     this.letters = LETTERS.map(([ch, x, y, z]) => { const m = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: letterTexture(ch), transparent: true, alphaTest: .4, side: T.DoubleSide })); m.position.set(x, y, z); m.visible = false; scene.add(m); return { ch, m, p: V(x, y, z), got: false }; }); }
   setLetters() { this.letters.forEach((l, i) => { l.p.set(...LETTERS[i].slice(1)); l.m.position.copy(l.p); l.m.visible = false; }); this.reset(false); }
   reset(letters) { this.pts.length = 0; this.sp.life.fill(0); for (let i = 0; i < 14; i++) this.sp.tint(i, '#fff', 0); this.letters.forEach(l => { l.got = false; l.m.visible = letters; }); }
+  cut() { this.pts.length = 0; }   // moved somewhere else in one go: no paint line in between
   splat(p, col, r = 1) { const k = this.k = (this.k + 1) % 14; this.sp.place(k, p.x, p.z, r, Math.random() * 6); this.sp.life[k] = 7; this.sp.cols ||= []; this.sp.cols[k] = col; }
   burst(p, cols, n = 14, pow = 4, up = 4) { for (let i = 0; i < n; i++) { const q = this.parts[this.pi = (this.pi + 1) % this.M]; q.t = .5 + Math.random() * .4; q.p.copy(p); q.s = .09 + Math.random() * .16; q.v.set((Math.random() - .5) * pow * 2, Math.random() * up + 1, (Math.random() - .5) * pow * 2); c.set(cols[i % cols.length]); this.pc.setXYZ(this.pi, c.r, c.g, c.b); } this.pc.needsUpdate = true; }
   update(dt, time, k, pos, f, up, hot, d, cam, h) {
