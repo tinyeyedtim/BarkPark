@@ -12,5 +12,9 @@ with sync_playwright() as p:
         for k in ('bowl', 'flow', 'yard', 'mega', 'pipe', 'plaza', 'gold', 'city'): ok(f'{k}, visit {r}', pg.evaluate("SKATE.show('parks')") or pg.wait_for_timeout(250) or pg.evaluate(TAP, [f'#grid [data-park={k}]', f"SKATE.park==='{k}'&&SKATE.state==='play'"]), 120, 600); pg.wait_for_timeout(250)
     pg.evaluate("SKATE.show('breeds')"); pg.wait_for_timeout(4000); K = pg.evaluate("[...document.querySelectorAll('#kinds button')].map(b=>b.dataset.dog)")
     for k in K[1:]: ok(k, pg.evaluate(TAP, [f'#kinds [data-dog={k}]', f'!!SKATE.views.{k}&&SKATE.views.{k}.root.visible']), 120, 400); pg.wait_for_timeout(150)
+    # once a round has started, nothing may stop the picture: enemies, colors and the course are ready before the clock runs
+    START = """async i=>{SKATE.playLevel(i);let l=performance.now(),t0=l,go=0,worst=0;while(!go||l-go<2500){await new Promise(requestAnimationFrame);const n=performance.now();if(go)worst=Math.max(worst,n-l);else if(!SKATE.holding)go=n;l=n;if(n-t0>9000)break}return [Math.round(go-t0),Math.round(worst)]}"""
+    pg.evaluate("SKATE.openMap(0)"); pg.wait_for_timeout(5000)
+    for i in (4, 13, 25): r = pg.evaluate(START, i); f = 0 < r[0] < 3500 and r[1] < 150; bad |= not f; print('PASS' if f else 'FAIL', f'level {i + 1} starts after {r[0]} ms, slowest picture after that {r[1]} ms'); pg.evaluate("SKATE.openMap(0)"); pg.wait_for_timeout(300)
     print('errors:', err or 'none'); b.close()
 sys.exit(1 if bad or err else 0)

@@ -1,5 +1,5 @@
 // Backgrounds and props for the comic. Pictures of the real levels come from assets/comic (made by tools/shoot_comic.py), the rest is drawn here.
-import { INK, CREAM, NEON, ROYAL, GOLD, canvas, path, soft, ink, oval, stroke, dots, board, held, crown, face, splat } from './toons.js';
+import { INK, CREAM, NEON, ROYAL, GOLD, canvas, path, soft, ink, oval, stroke, dots, board, held, crown, face, splat, dog } from './toons.js';
 const TAU = Math.PI * 2; let seed = 1; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a), pick = l => l[Math.floor(rnd() * l.length)];
 const pics = {}; export const picture = n => pics[n] ||= new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete pics[n]; ok(null); }; i.src = `assets/comic/${n}.webp`; });
 export const forget = () => { for (const k in pics) delete pics[k]; };
@@ -29,6 +29,10 @@ function heaven(x, w, h, b) { x.fillStyle = fade(x, b.heaven === 2 ? ['#ff9a6a',
 
 /* ---------- props: x, y the middle, s the size ---------- */
 export const PROPS = {
+  // the way a thrown thing flew: out, round and back
+  trail: (x, s) => { for (const [w, c] of [[.13, INK], [.07, '#fff6e6']]) { x.strokeStyle = c; x.lineWidth = s * w; x.lineCap = 'round'; x.setLineDash([s * .2, s * .24]); x.beginPath(); x.moveTo(-s * 1.1, s * .5); x.bezierCurveTo(s * .2, s * .75, s * 1.15, s * .5, s * .95, -s * .05); x.bezierCurveTo(s * .8, -s * .5, s * .2, -s * .5, -s * .1, -s * .4); x.stroke(); } x.setLineDash([]); },
+  // a crowd on the bleachers. n: dogs in a row, rows, w: how wide, laugh: 1 = laughing at somebody. x, y: the middle of the front row
+  crowd: (x, s, o) => { const F = ['mutt', 'fan2', 'fan1', 'fan3', 'mutt2', 'fan4'], n = o.n || 7, w = o.w || s * n * 1.1, q = w / n; for (let r = (o.rows || 1) - 1; r >= 0; r--) { const y = -r * s * 1.05, L = w / 2 + (r ? q * .1 : q * .3); for (const [k, h] of [[-1, 0], [1, 0], [0, 0]]) { x.beginPath(); x.rect(k * L * .92 - s * .06, y + s * .6, s * .12, s * (.7 + r)); ink(x, '#5b3a86', s * .05); } for (let i = 0; i < n; i++) { const k = i * 5 + r * 3, up = !o.laugh && k % 3 === 0; dog(x, F[(i + r * 2) % F.length], (i + .5) * q - w / 2 + (r ? q * .28 : 0), y + (k % 2 ? 0 : -s * .04), s * (.92 + k % 3 * .06), { pose: up ? 'point' : 'sit', eyes: o.laugh || k % 4 === 1 ? 'happy' : 'star', mouth: k % 4 === 2 && !o.laugh ? 'o' : 'grin', flip: (i + .5) / n > .5, rot: o.laugh ? (k % 2 ? .08 : -.08) : 0 }); } x.beginPath(); x.rect(-L, y + s * .55, L * 2, s * .17); ink(x, '#ff8a2b', s * .05); } },
   held: (x, s, o) => held(x, o.what, 0, 0, s), board: (x, s, o) => board(x, 0, 0, s, 0, o.g || o),
   puff: (x, s, o) => { seed = 5 + Math.round(s); puff(x, 0, 0, s, o.col || '#fffaf0'); }, poster: (x, s) => poster(x, 0, 0, s),
   splat: (x, s, o) => splat(x, 0, 0, s, o.col || GOLD), stars: (x, s) => { for (const [a, b, r] of [[0, 0, .3], [.8, -.4, .2], [-.7, -.5, .22], [.5, .5, .15]]) { x.beginPath(); for (let i = 0; i < 10; i++) { const q = i / 10 * TAU - 1.57, k = (i % 2 ? .45 : 1) * r * s; x.lineTo(a * s + Math.cos(q) * k, b * s + Math.sin(q) * k); } x.closePath(); ink(x, GOLD, s * .05); } },

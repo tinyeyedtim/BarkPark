@@ -116,6 +116,9 @@ button:disabled{opacity:.45}
 
 @media (max-height:430px){#gear .card{gap:5px}#opts{gap:4px}#opts button{min-height:33px;padding:.05em .6em}#gear .tabs button{min-height:36px}}
 
+/* a level is being built: shows that the tap was seen */
+body.busy::after{content:'Here we go!';position:fixed;left:50%;bottom:12%;transform:translateX(-50%) rotate(-2deg);z-index:90;padding:.3em .9em;border:4px solid #1d1830;border-radius:16px;background:#ffd23e;color:#1d1830;font:700 clamp(18px,4.6vh,30px)/1.2 Bowlby,sans-serif}
+
 /* the comic */
 #comic{padding:0;background:var(--ink)}#page{position:absolute;inset:0;width:100%;height:100%}#comicText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #comic .bar{position:absolute;right:calc(10px + var(--r));bottom:calc(8px + var(--b));display:flex;gap:8px;opacity:.92}#comic .bar button{min-height:40px;padding:.3em .8em;font-size:clamp(13px,3vh,18px);box-shadow:3px 3px 0 var(--ink)}

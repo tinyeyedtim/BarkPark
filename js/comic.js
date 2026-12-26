@@ -5,7 +5,7 @@ import { CAST, INK, CREAM, NEON, GOLD, canvas, path, soft, ink, dog, face, bubbl
 import { backdrop, PROPS, forget } from './sets.js';
 import { SCENES, W, H } from './story.js';
 const $ = id => document.getElementById(id), ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, clamp = v => Math.max(0, Math.min(1, v)), PAPER = '#fffdf6', M = 130;
-const HEAD = { ride: [.44, -.46], tuck: [.4, -.38], stand: [.46, -.48], proud: [.3, -.72], leap: [.58, -.42], sit: [.12, -.6], point: [.08, -.62], skate: [.46, -.56], fall: [.44, .3], split: [.1, -.36], swing: [.16, -.76], lie: [.42, -.16], run: [.54, -.42] };
+const HEAD = { ride: [.44, -.46], tuck: [.4, -.38], stand: [.46, -.48], proud: [.3, -.72], leap: [.58, -.42], sit: [.12, -.6], point: [.08, -.62], skate: [.46, -.56], fall: [.44, .3], split: [.1, -.36], swing: [.16, -.76], lie: [.42, -.16], run: [.54, -.42], belly: [.44, -.36], legend: [.4, -.62] };
 const poly = q => Array.isArray(q[0]) ? q : [[q[0], q[1]], [q[0] + q[2], q[1]], [q[0] + q[2], q[1] + q[3]], [q[0], q[1] + q[3]]], box = P => { const X = P.map(p => p[0]), Y = P.map(p => p[1]), a = Math.min(...X), b = Math.min(...Y); return [a, b, Math.max(...X) - a, Math.max(...Y) - b]; };
 const BOARDS = { old: { own: '#b5714a', own2: '#d9d2c0', old: true }, loan: { plank: true }, gold: { gold: true } };
 const boardOf = (who, b) => BOARDS[b] || BOARDS[Gear.of(who).deck] || { ...Gear.of(who), own: DOGS[who]?.color, own2: DOGS[who]?.color2 };   // the board that was picked in the Style screen
