@@ -210,8 +210,7 @@ const DECOR = {
     on(1, 0, 9.2, 4.6, 'jax'); on(1, 9.2, 2.6, 2.6, 'hydrant'); on(1, -16.2, 6.4, 3.2, 'zoomies'); on(1, 16.2, 6.4, 3.2, 'woof');
     on(-1, 0, 9.2, 4.6, 'judge'); on(-1, -9.2, 2.6, 2.6, 'ball'); on(-1, -16.2, 6.4, 3.2, 'goodboys'); on(-1, 16.2, 6.4, 3.2, 'kiki');
     d.wall(0, 2.3, Z, 0, -1, 5.6, 2.8, 'tags'); d.wall(-8.6, 4.9, -Z, 0, 1, 1.9, 1.9, 'paw'); d.wall(8.6, 4.9, -Z, 0, 1, 1.9, 1.9, 'bone'); },
-  gold(d) { const e = M.pipe, on = (s, z, w, h, cell) => { const a = h / e.len(z), o = (1 - a) * .42; d.patch(8, 8, (t, b) => e.spot(s, o + a * t, z + s * (b - .5) * w, .015), cell); };
-    on(1, 0, 11, 5.5, 'jax'); on(1, 11, 3, 3, 'frisbee'); on(1, -18, 7, 3.5, 'airjax'); on(1, 18, 7, 3.5, 'nine'); on(-1, 0, 11, 5.5, 'judge'); on(-1, -11, 3, 3, 'bat'); on(-1, -18, 7, 3.5, 'goodboys'); on(-1, 18, 7, 3.5, 'homerun'); },
+  gold() {},   // nobody sprays in heaven
   plaza(d, upRamp) { upRamp(M.east, 0, 0, 6.2, 3, 'jax'); upRamp(M.east, 0, -9.5, 2.5, 2.5, 'ball'); upRamp(M.north, 0, 18, 6.2, 3, 'woof'); upRamp(M.north, 0, 25.6, 2.5, 2.5, 'bone'); upRamp(M.south, 0, -18, 6.2, 3, 'zoomies'); upRamp(M.west, 0, 0, 5.8, 2.8, 'judge'); upRamp(M.west, 0, 13, 5, 2.5, 'goodboys');
     d.wall(-21, 3.35, -Z, 0, 1, 5.6, 2.8, 'kiki'); d.wall(-3, 2.2, -Z, 0, 1, 7, 3.5, 'jax'); d.wall(2.9, 2, -Z, 0, 1, 2.4, 2.4, 'hydrant'); d.wall(-2, 2, Z, 0, -1, 6.4, 3.2, 'judge'); d.wall(18, 3.2, Z, 0, -1, 1.9, 1.9, 'paw'); },
   flow(d, upRamp) { const P = M.pool, on = (x, z, w, h, cell, down = .6) => { const i = P.near(x, z); d.patch(10, 16, (a, b) => P.spot(i, (b - .5) * w, down + (1 - a) * h), cell); };

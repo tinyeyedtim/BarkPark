@@ -15,7 +15,6 @@ const FILES = [
   'assets/comic/pcity.webp',
   'assets/comic/pflow.webp',
   'assets/comic/pipe.webp',
-  'assets/comic/pipetop.webp',
   'assets/comic/pmega.webp',
   'assets/comic/ppipe.webp',
   'assets/comic/pplaza.webp',
