@@ -13,9 +13,15 @@ with sync_playwright() as p:
     def tap(g, i, k): g.evaluate('([i,k])=>{const q=PADS[i].buttons[k];q.pressed=true;q.value=1}', [i, k]); g.wait_for_timeout(70); g.evaluate('([i,k])=>{const q=PADS[i].buttons[k];q.pressed=false;q.value=0}', [i, k]); g.wait_for_timeout(70)
     def phase(g, w, t=30000): g.wait_for_function("w=>SKATE.two.phase===w", arg=w, timeout=t)
     H = "SKATE.two.frames[%d].contentWindow.SKATE"
-    # only with two controllers
-    g = page(844, 390, 1); ok('one controller: no 2 Players button', not g.is_visible('#duoBtn')); g.evaluate('PADS[1].connected=true'); g.wait_for_timeout(120); ok('the second one connects: there it is', g.is_visible('#duoBtn')); SH and g.screenshot(path=SH + '/duo_title.jpg', type='jpeg')
-    g.evaluate('PADS[1].connected=false'); g.wait_for_timeout(120); ok('and gone again when it leaves', not g.is_visible('#duoBtn')); g.context.close()
+    # always in the menu, and controllers can join one at a time
+    g = page(844, 390, 0); hint = lambda: g.inner_text('#duoHint'); ok('no controllers: the 2 Players button is there', g.is_visible('#duoBtn')); SH and g.screenshot(path=SH + '/duo_title.jpg', type='jpeg'); g.click('#duoBtn'); g.wait_for_timeout(200)
+    ok('it opens and asks for two controllers', g.is_visible('#duo') and 'Connect two' in hint(), hint()); SH and g.screenshot(path=SH + '/duo_none.jpg', type='jpeg')
+    g.evaluate('PADS[0].buttons[0].pressed=PADS[0].connected=true'); g.wait_for_timeout(120); ok('the press that wakes a controller also joins, but is not a ready', g.evaluate('SKATE.two.slots[0].pad===0&&!SKATE.two.slots[0].ready')); ok('it asks for the second one', '1 controller found' in hint(), hint()); g.evaluate('PADS[0].buttons[0].pressed=false'); SH and g.screenshot(path=SH + '/duo_one.jpg', type='jpeg'); g.wait_for_timeout(100)
+    tap(g, 0, 0); ok('one player alone does not start', g.evaluate("SKATE.two.slots[0].ready&&SKATE.two.phase===''")); g.evaluate('PADS[1].connected=true'); g.wait_for_timeout(100); tap(g, 1, 0); ok('the second one joins', g.evaluate('SKATE.two.slots[1].pad') == 1 and 'found' not in hint(), hint())
+    g.evaluate('PADS[1].connected=false'); g.wait_for_timeout(120); ok('one leaves: the screen waits for it', g.is_visible('#duo') and g.inner_text('#duo1 b') == 'Press a button' and '1 controller found' in hint()); g.click('#duo [data-act=duoMenu]'); ok('Back goes to the menu', g.is_visible('#title'))
+    for k in ('Enter', 'Escape', 'Backspace'): g.focus('#duoBtn'); g.keyboard.press('Enter'); g.wait_for_timeout(80); a = g.is_visible('#duo'); g.keyboard.press(k); g.wait_for_timeout(80); ok(f'keyboard: {k} leaves again', a and g.is_visible('#title'))
+    ok('no errors while joining', not g.errs, g.errs[:3]); g.context.close()
+    g = page(667, 375, 0); g.click('#duoBtn'); g.wait_for_timeout(100); r = g.evaluate("[...document.querySelectorAll('#duo button,#duo p,#duo .pair>*')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).filter(r=>r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1).length"); ok('the empty join screen fits a small phone', r == 0, r); g.context.close()
     g = page(844, 390); ev = g.evaluate; before = ev('JSON.stringify(localStorage)')
     g.click('#duoBtn'); g.wait_for_timeout(100); ok('setup asks both players to join', g.inner_text('#duo0 b') == g.inner_text('#duo1 b') == 'Press a button'); tap(g, 1, 0); tap(g, 0, 0); ok('first to press is player 1, at the top', ev('SKATE.two.slots.map(s=>s.pad).join()') == '1,0')
     tap(g, 0, 15); ok('each player picks their own dog', ev('SKATE.two.slots[1].dog') == 2 and ev('SKATE.two.slots[0].dog') == 0, ev('SKATE.two.slots')); SH and g.screenshot(path=SH + '/duo_setup.jpg', type='jpeg')
