@@ -29,8 +29,8 @@ export const CFG = {
   run: { seconds: 120 },
   ranks: [[90000, 'Best in Show'], [25000, 'Very Good Boy'], [0, 'Good Boy']],
 
-  // Journey: side-on courses. gears: how fast 0, 1, 2 and 3 pushes make you, as a part of top. dogs: how much a dog's own speed counts here. climb: never slower than this part of your gear uphill
-  side: { gears: [0, .42, .72, 1], top: 11, dogs: .35, accel: 13, stop: 5, brake: 16, drag: .7, max: 15.5, climb: .6, pushGap: .2, pushTime: .42, bailTime: 1, minGrind: 3,
+  // Journey: side-on courses. Holding ollie builds speed: from = the part of top you start with, build = seconds of holding to reach top. dogs: how much a dog's own speed counts here. climb: never slower than this part of your speed uphill
+  side: { from: .35, build: 2, top: 11, dogs: .35, accel: 13, drag: .7, max: 15.5, climb: .6, bailTime: 1, minGrind: 3,
           cam: { fov: 40, dist: 11.4, height: 3, look: 1.25, back: 1.1, lead: [1.6, 3.4] } },
 
   camera: { duo: [40, 1.35],   // two players, half the height each: how wide the view is, and how far back

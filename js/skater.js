@@ -11,14 +11,14 @@ export class Skater {
   constructor(dog, combo, on) { this.side = false; this.home = null; this.dog = dog; this.combo = combo; this.on = on; this.rand = Math.random; this.pos = V(); this.vel = V(); this.f = V(0, 0, -1); this.up = V(0, 1, 0); this.n = V(0, 1, 0); this.reset(); }
   reset(s = SPAWN) { FEET = undefined; this.gapX = 1e9; this.rode = false; this.road = null; ground(s.x, s.z, q); this.pos.set(s.x, q.h, s.z); this.f.set(s.dx, 0, s.dz).normalize(); this.vel.copy(this.f).multiplyScalar(3); this.up.set(0, 1, 0); this.n.set(0, 1, 0); this.mode = 'ground'; this.t = 0; this.airT = 0; this.charge = -1; this.vert = null; this.spin = 0; this.spun = 0; this.steerT = 0; this.steer = 0;
     this.flip = null; this.queue = null; this.grab = null; this.grindWant = 0; this.grindCool = 0; this.g = null; this.manual = null; this.steady(0); this.manualWant = 0; this.bailT = 0; this.squash = 0; this.stuck = 0; this.pushing = false; this.coyote = 0; this.kind = 0; this.landT = 9; this.wobble = 0;
-    this.btn = null; this.grabWant = 0; this.special = null; this.specialT = 0; this.lip = this.wall1 = null; this.sw = false; this.combo.bonus = 1; this.rampT = 9; this.revWant = -9; this.turnT = 9; this.hopT = -9; this.nollie = false; this.plantT = 9; this.wallCool = 0; this.wallWant = 0; this.touched = null; this.over = null; this.gear = 0; this.pushT = 0; this.pushCool = 0; if (this.side) this.vel.set(0, 0, 0); }
+    this.btn = null; this.grabWant = 0; this.special = null; this.specialT = 0; this.lip = this.wall1 = null; this.sw = false; this.combo.bonus = 1; this.rampT = 9; this.revWant = -9; this.turnT = 9; this.hopT = -9; this.nollie = false; this.plantT = 9; this.wallCool = 0; this.wallWant = 0; this.touched = null; this.over = null; this.drive = 0; if (this.side) this.vel.set(0, 0, 0); }
   get speed() { return this.vel.length(); }
   get grounded() { return this.mode === 'ground'; }
   railNear(range) { let best = null, bd = 1e9; const p = this.pos, G = CFG.grind;
     for (const r of rails) for (const s of r.segs) { a.fromArray(s.a); b.fromArray(s.b); const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; const t = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (L2 || 1), 0, 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t, z = a.z + dz * t, h = Math.hypot(p.x - x, p.z - z), dy = p.y - y;
       if (h > range || dy < -G.below || dy > G.above) continue; const d = h + Math.abs(dy) * .5; if (d < bd) { bd = d; best = { r, s, t: t * s.L, d: h }; } } return best; }
 
-  step(dt, inp) { FEET = this.side ? this.pos.y + (this.mode === 'air' && this.vel.y > 0 ? .05 : .3) : undefined; if (this.side) { this.pushT -= dt; this.pushCool -= dt; }
+  step(dt, inp) { FEET = this.side ? this.pos.y + (this.mode === 'air' && this.vel.y > 0 ? .05 : .3) : undefined;
     this.t += dt; this.landT += dt; this.squash *= Math.exp(-7 * dt); this.grindCool -= dt; this.grindWant -= dt; this.coyote -= dt; if (this.queue && (this.queue.t -= dt) < 0) this.queue = null;
     this.rampT += dt; this.turnT += dt; this.plantT += dt; this.grabWant -= dt; this.specialT -= dt; this.wallCool -= dt; this.wallWant -= dt;
     if (this.mode === 'bail') { for (const e of inp.events) if (e.type === 'ollie') this.charge = -1; }
@@ -29,11 +29,11 @@ export class Skater {
       else if (t === 'grind') { this.grindWant = CFG.grind.buffer; this.grindDir = e.dir || 'none'; this.wallWant = CFG.wall.early; const w = this.touched; if (w && this.mode === 'air' && this.t - w.t < CFG.wall.late) { this.pos.x = w.x; this.pos.z = w.z; this.vel.x = w.vx; this.vel.z = w.vz; this.tryWall(w.nx, w.nz, inp); } }
       else if (t === 'manual' && !this.manual) { this.manualWant = this.t; this.manualDir = e.dir === 'up' ? 'up' : 'down'; }
       else if (t === 'ollie') this.jump(inp); else if (t === 'nollie') this.jump(inp, true);
-      else if (this.side && (t === 'push' || t === 'switch' || t === 'revert')) this.push(); else if (t === 'over') this.climbOut(); else if (t === 'revert' || t === 'switch') this.turn(t);
+      else if (this.side) { /* no stance or revert here */ } else if (t === 'over') this.climbOut(); else if (t === 'revert' || t === 'switch') this.turn(t);
       if (this.mode === 'bail') break;
     }
     inp.events.length = 0; if (this.manualWant && this.mode === 'ground') this.startManual(inp);
-    if (inp.jump && this.mode !== 'bail') this.charge = Math.max(0, this.charge) + dt; else if (!inp.jump) this.charge = -1;
+    if (inp.jump && this.mode !== 'bail') this.charge = Math.max(0, this.charge) + dt; else if (!inp.jump) this.charge = -1; if (this.side && inp.jump && this.mode !== 'bail') this.speedUp(dt);
     this.steer += (inp.x - this.steer) * Math.min(1, dt * 12);
     if (this.mode === 'ground') this.stepGround(dt, inp); else if (this.mode === 'air') this.stepAir(dt, inp); else if (this.mode === 'grind') this.stepGrind(dt, inp); else if (this.mode === 'lip') this.stepLip(dt, inp); else if (this.mode === 'wall') this.stepWall(dt, inp); else this.stepBail(dt);
     if (this.side) { const to = this.mode === 'wall' ? this.wall1.z : 0; this.pos.z += (to - this.pos.z) * (1 - Math.exp(-18 * dt)); if (Math.abs(this.pos.z - to) < .01) this.pos.z = to; this.vel.z = 0; }
@@ -46,12 +46,11 @@ export class Skater {
 
   /* ---------- journey: riding along a course, seen from the side ---------- */
   get top() { const S = CFG.side; return S.top * (1 + (this.dog.speed - 1) * S.dogs); }
-  push() { if (this.mode !== 'ground' || this.manual || this.pushCool > 0) return; const S = CFG.side; this.pushCool = S.pushGap; this.pushT = S.pushTime; this.gear = Math.min(3, this.gear + 1); this.on('push', { gear: this.gear }); }
+  speedUp(dt) { const was = this.drive; if (was >= 1) return; this.drive = Math.min(1, was + dt / CFG.side.build); const k = Math.floor(this.drive * 3 + 1e-6); if (!was || k > Math.floor(was * 3 + 1e-6)) this.on('faster', { k }); }   // drive: 0 is standing still, 1 is top speed. Only a bail takes it away
   sideGround(dt, inp) {
     const S = CFG.side, v = this.vel, p = this.pos, n = this.n; ground(p.x, 0, q); n.set(q.nx, q.ny, 0).normalize(); this.kind = q.kind; if (q.kind === 'pit') return this.bail();
-    const goal = this.top * S.gears[this.gear]; let s = Math.max(0, v.x * n.y - v.y * n.x); const slope = -n.x, brake = !this.manual && inp.x < -.55; this.pushing = this.pushT > 0 && !this.manual;
-    if (brake) { s = Math.max(0, s - S.brake * dt); this.gear = S.gears.findIndex(k => this.top * k >= s - .3); if (this.gear < 0) this.gear = 3; }
-    else { if (s < goal) s = Math.min(goal, s + S.accel * dt); else s -= this.gear ? (s - goal) * S.drag * dt : Math.min(s, S.stop * dt); if (s > .05) s = clamp(s - CFG.gravity * CFG.slopeGravity * slope * dt, goal * S.climb * (s < goal * S.climb ? 0 : 1), S.max); }
+    const goal = this.drive ? this.top * (S.from + (1 - S.from) * this.drive) : 0; let s = Math.max(0, v.x * n.y - v.y * n.x); const slope = -n.x; this.pushing = false;
+    { if (s < goal) s = Math.min(goal, s + S.accel * dt); else s -= (s - goal) * S.drag * dt; if (s > .05) s = clamp(s - CFG.gravity * CFG.slopeGravity * slope * dt, goal * S.climb * (s < goal * S.climb ? 0 : 1), S.max); }
     if (q.kind === 'stairs') this.wobble = 1; else this.wobble *= Math.exp(-9 * dt);
     this.f.set(n.y, -n.x, 0); this.up.lerp(n, 1 - Math.exp(-22 * dt)).normalize();
     if (this.manual) { if (!this.balance(dt, inp.y, CFG.manual, inp.keyY)) return this.bail(); const k = this.manual?.trick; if (k && (k.t += dt) > k.T) this.manual.trick = null; if (s < 1) this.endManual(); }
@@ -118,7 +117,7 @@ export class Skater {
   stepAir(dt, inp) {
     const v = this.vel, p = this.pos, A = CFG.air; this.airT += dt; v.y -= CFG.gravity * dt;
     // spin
-    const V0 = this.vert, ix = this.side ? inp.turn || 0 : inp.x;   // Journey: the stick pushes, so it does not spin you. inp.fast (triggers, Q and E) does
+    const V0 = this.vert, ix = this.side ? inp.turn || 0 : inp.x;   // Journey: the stick only aims tricks, so it does not spin you. inp.fast (triggers, Q and E) does
     if (V0?.held && (Math.abs(ix) < .25 || Math.sign(ix) !== V0.held)) V0.held = 0; this.steerT = Math.abs(ix) > .35 && !V0?.held ? this.steerT + dt : 0; let rate = 0;
     if (inp.fast) { this.steerT = 1; rate = inp.fast * A.spin * A.fast * this.dog.spin; }
     else if (this.steerT > A.spinDelay) rate = ix * A.spin * this.dog.spin;
