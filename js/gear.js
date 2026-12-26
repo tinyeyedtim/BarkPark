@@ -2,24 +2,30 @@
 import * as T from '../lib/three.min.js';
 import { Geo, C } from './park.js';
 export const COLORS = { red: ['Red', '#e8344e'], orange: ['Orange', '#ff8a2b'], yellow: ['Yellow', '#ffd23e'], green: ['Green', '#3fae4f'], teal: ['Teal', '#27c4b6'], blue: ['Blue', '#2f7fe0'], purple: ['Purple', '#8a4fd0'], pink: ['Pink', '#ff6fb0'], white: ['White', '#fff6e6'], black: ['Black', '#2b2733'] };
+// what the journey gives you. [option, choice, after which level]. bones: all 30 golden bones
+export const PRIZES = [['hat', 'duke', 10], ['extra', 'frisbee', 25], ['deck', 'gold', 30], ['deck', 'old', 30], ['hat', 'halo', 30], ['extra', 'wings', 30], ['extra', 'bat', 'bones']];
+const SPECIAL = { gold: '#ffc21a', old: '#a06a3a' };
 const tints = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, v[0]]));
 export const OPTIONS = { // tab, name, choices. The first choice is what you get when nothing was picked
-  deck: ['board', 'Deck', { own: 'Classic', ...tints }],
+  deck: ['board', 'Deck', { own: 'Classic', ...tints, gold: 'Golden', old: "Judge's old board" }],
   art: ['board', 'Art', { stripes: 'Stripes', paw: 'Paw', bone: 'Bone', bolt: 'Lightning', flames: 'Flames', checks: 'Checks', plain: 'Plain' }],
   grip: ['board', 'Grip tape', { black: 'Black', ...Object.fromEntries(Object.entries(tints).filter(([k]) => k !== 'black')) }],
   wheels: ['board', 'Wheels', { own: 'Classic', ...tints }],
-  hat: ['wear', 'Hat', { none: 'None', cap: 'Cap', back: 'Backwards cap', beanie: 'Beanie', helmet: 'Helmet', bucket: 'Bucket hat', crown: 'Crown' }],
+  hat: ['wear', 'Hat', { none: 'None', cap: 'Cap', back: 'Backwards cap', beanie: 'Beanie', helmet: 'Helmet', bucket: 'Bucket hat', crown: 'Crown', duke: "Duke's helmet", halo: 'Halo' }],
   hatc: ['wear', 'Hat color', { own: 'Classic', ...tints }],
   band: ['wear', 'Bandana', { own: 'Classic', none: 'None', ...tints }],
-  pat: ['wear', 'Pattern', { plain: 'Plain', dots: 'Dots', stripes: 'Stripes', checks: 'Checks' }] };
+  pat: ['wear', 'Pattern', { plain: 'Plain', dots: 'Dots', stripes: 'Stripes', checks: 'Checks' }],
+  extra: ['wear', 'Extra', { none: 'None', frisbee: 'Golden Frisbee', bat: 'Golden bat', wings: 'Wings' }] };
 const KEY = 'bark-park-gear-v1'; let mem = null; const read = () => { if (!mem) try { mem = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* private browsing */ } if (!mem || typeof mem !== 'object') mem = {}; return mem; }, write = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* lasts until the page closes */ } };
 export const Gear = {
+  locked: () => false,   // main.js says what is still to be won
   of(dog) { const g = read()[dog] || {}; return Object.fromEntries(Object.entries(OPTIONS).map(([k, o]) => [k, Object.hasOwn(o[2], g[k]) ? g[k] : Object.keys(o[2])[0]])); },
   set(dog, more) { read()[dog] = { ...Gear.of(dog), ...more }; write(); return Gear.of(dog); },
-  step(dog, k, d) { const L = Object.keys(OPTIONS[k][2]), i = L.indexOf(Gear.of(dog)[k]); return Gear.set(dog, { [k]: L[(i + d + L.length) % L.length] }); },
-  random(dog, tab) { return Gear.set(dog, Object.fromEntries(Object.entries(OPTIONS).filter(([, o]) => o[0] === tab).map(([k, o]) => { const L = Object.keys(o[2]).filter(v => v !== 'none'); return [k, L[Math.floor(Math.random() * L.length)]]; }))); },
+  step(dog, k, d) { const L = Object.keys(OPTIONS[k][2]), n = L.length; let i = L.indexOf(Gear.of(dog)[k]); do i = (i + d + n) % n; while (Gear.locked(k, L[i])); return Gear.set(dog, { [k]: L[i] }); },
+  random(dog, tab) { return Gear.set(dog, Object.fromEntries(Object.entries(OPTIONS).filter(([, o]) => o[0] === tab).map(([k, o]) => { const L = Object.keys(o[2]).filter(v => (v !== 'none' || k === 'extra') && !Gear.locked(k, v)); return [k, L[Math.floor(Math.random() * L.length)]]; }))); },
   clear(dog, tab) { return Gear.set(dog, Object.fromEntries(Object.entries(OPTIONS).filter(([, o]) => o[0] === tab).map(([k, o]) => [k, Object.keys(o[2])[0]]))); } };
-export const tint = (k, own) => COLORS[k]?.[1] || own;
+export const gripName = g => g.grip === 'black' && { gold: ['Gold', '#f5ae14'], old: ['Worn', '#7d5636'] }[g.deck];   // these two boards have their own top until you pick another
+export const tint = (k, own) => COLORS[k]?.[1] || SPECIAL[k] || own;
 const light = c => { const q = new T.Color(c); return q.r * .3 + q.g * .6 + q.b * .1 > .3; }, contrast = c => light(c) ? '#2b2733' : '#fff6e6';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), at = (x, y, z, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion(), V(sx, sy, sz)), lump = (G, c, x, y, z, sx, sy, sz) => G.add(new T.SphereGeometry(1, 14, 10), at(x, y, z, sx, sy, sz), c);
 
@@ -32,12 +38,13 @@ const ART = { // flat shapes, about .1 wide. s: size, L: how far they may reach 
   flames: (s, L) => [-1, 0, 1].map(i => { const z = i * .056, l = (i ? .75 : 1) * L * 1.7; return [[-L, z - .028], [-L + l * .5, z - .02], [-L + l, z + .004], [-L + l * .6, z + .012], [-L + l * .45, z + .028], [-L, z + .028]]; }),
   checks: (s, L) => { const q = .036, n = Math.floor(L / q), out = []; for (let i = -n; i < n; i++) for (let j = -2; j < 2; j++) if (i + j & 1) out.push([[i * q, j * q], [i * q + q, j * q], [i * q + q, j * q + q], [i * q, j * q + q]]); return out; } };
 function flat(G, pts, y, up, color) { const P = pts.map(p => new T.Vector2(p[0], p[1])); if (T.ShapeUtils.isClockWise(P)) P.reverse(); const c = new T.Color(color), b = G.k.length; for (const p of P) G.v([p.x, y, p.y], [0, up, 0], c, [9, 9, 9, 9], 3, p.x, p.y); for (const t of T.ShapeUtils.triangulateShape(P, [])) G.tri(b + t[0], b + t[1], b + t[2]); }
-export function boardGeo(d, g) { const deck = tint(g.deck, d.color), wheel = tint(g.wheels, d.color2), grip = tint(g.grip), G = new Geo(), L = .46, W = .112, y = x => DECK - .012 + (Math.abs(x) > .3 ? .058 * ((Math.abs(x) - .3) / .16) ** 1.5 : 0), w = x => W * (Math.abs(x) > .34 ? Math.sqrt(Math.max(0, 1 - ((Math.abs(x) - .34) / .121) ** 2)) : 1);
+export function boardGeo(d, g) { const deck = tint(g.deck, d.color), wheel = tint(g.wheels, g.deck === 'gold' ? '#fff3b0' : g.deck === 'old' ? '#d9d2c0' : d.color2), grip = g.grip === 'black' && { gold: '#f5ae14', old: '#7d5636' }[g.deck] || tint(g.grip), G = new Geo(), L = .46, W = .112, y = x => DECK - .012 + (Math.abs(x) > .3 ? .058 * ((Math.abs(x) - .3) / .16) ** 1.5 : 0), w = x => W * (Math.abs(x) > .34 ? Math.sqrt(Math.max(0, 1 - ((Math.abs(x) - .34) / .121) ** 2)) : 1);
   const top = (dy, n) => (a, b) => { const x = -L + a * 2 * L, z = (b * 2 - 1) * w(x); return { p: [x, y(x) + dy, z], n: [0, n, 0], u: x, v: z }; }, on = g.deck === g.grip || new T.Color(deck).getHex() === new T.Color(grip).getHex() ? contrast(grip) : deck, under = new T.Color(deck).getHex() === new T.Color(wheel).getHex() ? contrast(deck) : wheel;   // art always shows up against what it is on
   G.grid(28, 1, top(.012, 1), grip, 3); G.grid(28, 1, top(0, -1), deck, 3);
   if (g.art === 'stripes') { for (const x of [-.02, .06]) G.rect([x, DECK + .001, -.1], [.03, 0, 0], [0, 0, .2], [0, 1, 0], on, 3); for (const [x, s] of [[-.2, .07], [0, .1], [.2, .07]]) G.grid(1, 1, (a, b) => ({ p: [x + (a - .5) * s, DECK - .014, (b * 2 - 1) * .09], n: [0, -1, 0], u: 0, v: 0 }), under, 3); }
   else if (ART[g.art]) { for (const p of ART[g.art](1.15, .15)) flat(G, p.map(([x, z]) => [x + .02, z]), DECK + .001, 1, on); for (const p of ART[g.art](1.7, .28)) flat(G, p, DECK - .014, -1, under); }
-  for (const s of [-1, 1]) G.grid(28, 1, (a, b) => { const x = -L + a * 2 * L; return { p: [x, y(x) + b * .012, s * w(x)], n: [0, 0, s], u: 0, v: 0 }; }, C.wood, 3);
+  for (const s of [-1, 1]) G.grid(28, 1, (a, b) => { const x = -L + a * 2 * L; return { p: [x, y(x) + b * .012, s * w(x)], n: [0, 0, s], u: 0, v: 0 }; }, g.deck === 'gold' ? '#ffe27a' : C.wood, 3);
+  if (g.deck === 'old') { for (const [x, z, a, b] of [[.36, .02, .07, .05], [-.38, -.03, .05, .04], [.1, -.075, .05, .02]]) flat(G, disc(x, z, a, b), y(x) + .02, 1, '#3a2a20'); flat(G, [[-.2, -.1], [-.15, -.1], [-.13, .1], [-.18, .1]], DECK + .003, 1, '#c9ced6'); flat(G, disc(.3, 0, .11, .06), DECK - .018, -1, '#3a2a20'); }   // scorched, and taped where it cracked
   for (const x of [-.235, .235]) { G.add(new T.BoxGeometry(.05, .035, .06), at(x, .062, 0), C.steel); G.add(new T.CylinderGeometry(.011, .011, .2, 6), new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, .042, 0), C.steel); for (const z of [-.092, .092]) G.add(new T.CylinderGeometry(.041, .041, .042, 12), new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, .041, z), wheel); }
   return G.build(); }
 
@@ -65,7 +72,18 @@ const HATS = {
     for (const s of [-1, 1]) G.tube([[f.x - .005, f.y, s * f.b * 1.08], [f.x + .008, (f.y + f.chin) / 2, s * f.b * 1.12], [f.x + .018, f.chin + .004, s * f.b * .55], [f.x + .02, f.chin - .005, 0]], .0042, d); },
   bucket: (G, f, c, d) => { ring(G, f, 1.04, 0, .84, f.h * 1.15, c, .2); G.grid(24, 1, (u, v) => ({ p: [f.x + Math.cos(u * TAU) * f.a * .84 * v, f.y + f.h * 1.15 + (1 - v) * .004, Math.sin(u * TAU) * f.b * .84 * v], n: [0, 1, 0], u: 0, v: 0 }), c, 3); ring(G, f, 1.03, .004, 1.0, .014, d, .2); ring(G, f, 1.03, .003, 1.55, -.012, c, 1.6); ring(G, f, 1.03, .001, 1.55, -.014, d, -1.6); },
   crown: (G, f, c, d) => { const n = 9, R = .86; for (const [s, col] of [[1, c], [-1, c]]) G.grid(n * 2, 1, (u, v) => { const i = Math.round(u * n * 2), t = u * TAU, r = R + v * .1 - (s < 0 ? .05 : 0); return { p: [f.x + Math.cos(t) * f.a * r, f.y + .012 + v * (i % 2 ? .052 : .026), Math.sin(t) * f.b * r], n: [Math.cos(t) * s, 0, Math.sin(t) * s], u: 0, v: 0 }; }, col, 3); const gem = c === '#ffc21a' ? '#e8344e' : '#ffd23e'; ring(G, f, R + .03, .013, R + .03, .021, gem); for (let i = 0; i < n; i++) { const t = (i * 2 + 1) / (n * 2) * TAU; lump(G, gem, f.x + Math.cos(t) * f.a * (R + .1), f.y + .067, Math.sin(t) * f.b * (R + .1), .009, .009, .009); } } };
+HATS.duke = (G, f, c) => { HATS.helmet(G, f, c, '#8dff3a'); ring(G, f, 1.15, .012, 1.13, .02, '#8dff3a'); };
+HATS.halo = (G, f, c) => { G.add(new T.TorusGeometry(.082, .0105, 8, 30), new T.Matrix4().makeRotationX(Math.PI / 2 - .12).setPosition(f.x - .01, f.y + f.h + .06, 0), c, 3); };
 export function hatGeo(kind, f, color) { const G = new Geo(), c = color; HATS[kind](G, f, c, contrast(c)); return G.build(); }
+export const hatColor = (g, own) => g.hatc !== 'own' ? tint(g.hatc) : { crown: '#ffc21a', halo: '#ffd23e', duke: '#6d2be0' }[g.hat] || own;
+// where the mouth and the top of the back are, on any of the dogs
+export function spots(sk, head, back) { const g = sk.geometry, P = g.attributes.position, J = g.attributes.skinIndex, Wt = g.attributes.skinWeight; let tip = -9, y = 0, n = 0, top = -9; for (let i = 0; i < P.count; i++) { let b = 0; for (let j = 1; j < 4; j++) if (Wt.getComponent(i, j) > Wt.getComponent(i, b)) b = j; if (/^(head|jaw)$/.test(sk.skeleton.bones[J.getComponent(i, b)].name)) tip = Math.max(tip, P.getX(i)); if (Math.abs(P.getX(i) - back.x + .02) < .03 && Math.abs(P.getZ(i)) < .03) top = Math.max(top, P.getY(i)); }
+  for (let i = 0; i < P.count; i++) if (P.getX(i) > tip - .03 && Math.abs(P.getZ(i)) < .04) { y += P.getY(i); n++; } return { mouth: [tip - head.x, y / (n || 1) - head.y], back: [-.02, Math.min(top, back.y + .16) - back.y] }; }
+export function extraGeo(kind, s) { const G = new Geo(), Y = '#ffc21a', [mx, my] = s.mouth, [bx, by] = s.back, cyl = (r0, r1, h, m, c) => G.add(new T.CylinderGeometry(r0, r1, h, 20), m, c);
+  if (kind === 'frisbee') { cyl(.092, .104, .02, at(mx + .055, my - .022, 0), Y); cyl(.066, .066, .005, at(mx + .055, my - .009, 0), '#fff3b0'); cyl(.03, .03, .005, at(mx + .055, my - .006, 0), Y); }
+  else if (kind === 'bat') { const R = (z, m) => new T.Matrix4().makeRotationX(Math.PI / 2).setPosition(mx - .035, my - .026, z); cyl(.034, .017, .26, R(.13), Y); lump(G, Y, mx - .035, my - .026, .26, .034, .034, .026); cyl(.0135, .0135, .13, R(-.06), '#fff3b0'); lump(G, Y, mx - .035, my - .026, -.13, .022, .022, .012); }
+  else if (kind === 'wings') for (const k of [-1, 1]) for (let i = 0; i < 5; i++) { const a = 1.25 - i * .3, l = .36 - i * .042, m = new T.Matrix4().makeRotationX(k * .62).multiply(new T.Matrix4().makeRotationZ(-a)); m.multiply(at(-l * .5, 0, 0, l * .5, .044, .014)); m.premultiply(at(bx - .01 + i * .004, by + .012, k * (.03 + i * .003))); G.add(new T.SphereGeometry(1, 14, 10), m, i % 2 ? '#fff3cf' : '#ffffff'); }
+  return G.build(); }
 
 /* ---------- the bandana: new colour and a pattern on the cloth the dog already has, or no bandana ---------- */
 export class Cloth {

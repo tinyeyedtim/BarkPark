@@ -39,6 +39,8 @@ Every park and every Journey level has three score goals (High Score 50,000, Cra
 
 ## The King's crew
 Levels 5, 8, 10, 14, 17, 20 and 25 have enemies. In a level's `run` they are the words `pup`, `conga`, `guard` and `wheel`; each needs about 10 metres of flat ground on both sides. They always meet the player at the same spot, so a jump works the same every time. A dog who clears one in the air gets a few points.
+
+Prizes are won in Journey and worn in Style: Duke's helmet (level 10), the Golden Frisbee (25), the golden skateboard, Judge's old board, halo and wings (30), and the golden bat with a secret comic page (all 30 bones). The list is `PRIZES` in `js/gear.js`. While `STORY.testing` in `js/story.js` is on, every level, scene, prize and the golden halfpipe are open; turn it off to have them locked.
 - `js/config.js`: `foes` (size, speed, points) and `bosses` (who skates ahead, how far, contest or chase).
 - `js/foes.js` is what they do, `js/villains.js` how they look: the Boxer and Shepherd models, repainted, on skates.
 - `python tools/tests/run_foes.py URL [levels, like 5,8]` checks that every dog can clear them and that they still hit.
