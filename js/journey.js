@@ -36,6 +36,7 @@ function banner(group, x, text) { const t = sign(text), m = new T.Mesh(new T.Pla
 const eye = V(), aim = V(); let ready = false; export const cutCamera = () => { ready = false; };
 export function sideCamera(cam, p, sk, dt, zoom) { const C = CFG.side.cam, air = Math.max(0, p.y - NOW.low(p.x)), v = clamp(sk.vel.x / CFG.side.top, 0, 1.3), d = (C.dist + v * 1.6 + Math.min(4, air * .45)) * zoom, lead = C.lead[0] + (C.lead[1] - C.lead[0]) * v, ground = NOW.low(p.x + 4), py = Math.max(p.y, ground - 2.2), y = Math.max(ground, py - 3.2) * .35 + py * .65;
   let more = 0; for (const l of NOW.letters) if (l[1] > p.x - 1 && l[1] < p.x + 15) more = Math.max(more, l[2] + 1.1 - (y + C.look + 2.5));   // a high letter is coming: step back so you can see it
+  for (const h of NOW.highs) if (p.x > h.x0 - 16 && p.x < h.end + 2) more = Math.max(more, Math.min(1, (p.x - h.x0 + 16) / 8) * Math.max(0, h.top + 1.7 - (y + C.look + 2.5)));   // two floors: step back so you see both
   const e = V(p.x + lead - C.back, y + C.height + more * .55, d + more * 1.25), a = V(p.x + lead, y + C.look + more * .55, 0); if (!ready) { eye.copy(e); aim.copy(a); ready = true; } eye.x += (e.x - eye.x) * near(12, dt); aim.x += (a.x - aim.x) * near(12, dt); eye.y += (e.y - eye.y) * near(6, dt); aim.y += (a.y - aim.y) * near(6, dt); eye.z += (e.z - eye.z) * near(3, dt);
   cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(aim); if (cam.fov !== C.fov) { cam.fov = C.fov; cam.updateProjectionMatrix(); } world.position.set(eye.x, eye.y - 9, 0); }
 

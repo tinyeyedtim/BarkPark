@@ -1,13 +1,15 @@
 // Arcade skating. Runs at a fixed step and knows nothing about drawing or input devices.
 import * as T from '../lib/three.min.js';
 import { CFG } from './config.js';
-import { ground, rails, SPAWN, X, Z, wallTop, pace } from './park.js';
+import { ground as groundAt, rails, walls, gaps, SPAWN, X, Z, wallTop, pace } from './park.js';
 import { FLIPS, DOUBLE, GRABS, GRINDS, MANUALS, FLAT, LIPS, MOVES, SPECIALS, dir8 } from './tricks.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), D = Math.PI / 180, clamp = T.MathUtils.clamp;
 const q = {}, q2 = {}, a = V(), b = V(), c = V(), qt = new T.Quaternion();
+let FEET;   // Journey: how high the rider's feet are, so floors overhead do not count
+const ground = (x, z, o) => groundAt(x, z, o, FEET);
 export class Skater {
   constructor(dog, combo, on) { this.side = false; this.home = null; this.dog = dog; this.combo = combo; this.on = on; this.rand = Math.random; this.pos = V(); this.vel = V(); this.f = V(0, 0, -1); this.up = V(0, 1, 0); this.n = V(0, 1, 0); this.reset(); }
-  reset(s = SPAWN) { ground(s.x, s.z, q); this.pos.set(s.x, q.h, s.z); this.f.set(s.dx, 0, s.dz).normalize(); this.vel.copy(this.f).multiplyScalar(3); this.up.set(0, 1, 0); this.n.set(0, 1, 0); this.mode = 'ground'; this.t = 0; this.airT = 0; this.charge = -1; this.vert = null; this.spin = 0; this.spun = 0; this.steerT = 0; this.steer = 0;
+  reset(s = SPAWN) { FEET = undefined; this.gapX = 1e9; this.rode = false; this.road = null; ground(s.x, s.z, q); this.pos.set(s.x, q.h, s.z); this.f.set(s.dx, 0, s.dz).normalize(); this.vel.copy(this.f).multiplyScalar(3); this.up.set(0, 1, 0); this.n.set(0, 1, 0); this.mode = 'ground'; this.t = 0; this.airT = 0; this.charge = -1; this.vert = null; this.spin = 0; this.spun = 0; this.steerT = 0; this.steer = 0;
     this.flip = null; this.queue = null; this.grab = null; this.grindWant = 0; this.grindCool = 0; this.g = null; this.manual = null; this.steady(0); this.manualWant = 0; this.bailT = 0; this.squash = 0; this.stuck = 0; this.pushing = false; this.coyote = 0; this.kind = 0; this.landT = 9; this.wobble = 0;
     this.btn = null; this.grabWant = 0; this.special = null; this.specialT = 0; this.lip = this.wall1 = null; this.sw = false; this.combo.bonus = 1; this.rampT = 9; this.revWant = -9; this.turnT = 9; this.hopT = -9; this.nollie = false; this.plantT = 9; this.wallCool = 0; this.wallWant = 0; this.touched = null; this.over = null; this.gear = 0; this.pushT = 0; this.pushCool = 0; if (this.side) this.vel.set(0, 0, 0); }
   get speed() { return this.vel.length(); }
@@ -16,7 +18,7 @@ export class Skater {
     for (const r of rails) for (const s of r.segs) { a.fromArray(s.a); b.fromArray(s.b); const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; const t = clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (L2 || 1), 0, 1), x = a.x + dx * t, y = a.y + (b.y - a.y) * t, z = a.z + dz * t, h = Math.hypot(p.x - x, p.z - z), dy = p.y - y;
       if (h > range || dy < -G.below || dy > G.above) continue; const d = h + Math.abs(dy) * .5; if (d < bd) { bd = d; best = { r, s, t: t * s.L, d: h }; } } return best; }
 
-  step(dt, inp) { if (this.side) { this.pushT -= dt; this.pushCool -= dt; }
+  step(dt, inp) { FEET = this.side ? this.pos.y + (this.mode === 'air' && this.vel.y > 0 ? .05 : .3) : undefined; if (this.side) { this.pushT -= dt; this.pushCool -= dt; }
     this.t += dt; this.landT += dt; this.squash *= Math.exp(-7 * dt); this.grindCool -= dt; this.grindWant -= dt; this.coyote -= dt; if (this.queue && (this.queue.t -= dt) < 0) this.queue = null;
     this.rampT += dt; this.turnT += dt; this.plantT += dt; this.grabWant -= dt; this.specialT -= dt; this.wallCool -= dt; this.wallWant -= dt;
     if (this.mode === 'bail') { for (const e of inp.events) if (e.type === 'ollie') this.charge = -1; }
@@ -34,7 +36,7 @@ export class Skater {
     if (inp.jump && this.mode !== 'bail') this.charge = Math.max(0, this.charge) + dt; else if (!inp.jump) this.charge = -1;
     this.steer += (inp.x - this.steer) * Math.min(1, dt * 12);
     if (this.mode === 'ground') this.stepGround(dt, inp); else if (this.mode === 'air') this.stepAir(dt, inp); else if (this.mode === 'grind') this.stepGrind(dt, inp); else if (this.mode === 'lip') this.stepLip(dt, inp); else if (this.mode === 'wall') this.stepWall(dt, inp); else this.stepBail(dt);
-    if (this.side) { this.pos.z = 0; this.vel.z = 0; }
+    if (this.side) { const to = this.mode === 'wall' ? this.wall1.z : 0; this.pos.z += (to - this.pos.z) * (1 - Math.exp(-18 * dt)); if (Math.abs(this.pos.z - to) < .01) this.pos.z = to; this.vel.z = 0; }
     if (this.grindWant > 0 && this.grindCool <= 0 && (this.mode === 'air' || this.mode === 'ground')) this.tryGrind(inp);
     { const p = this.pos, v = this.vel, bx = X - .12, bz = Z - .12; if (Math.abs(p.x) > bx) { const k = Math.sign(p.x); p.x = k * bx; if (v.x * k > 0 && !this.tryWall(-k, 0, inp)) v.x *= -.35; } if (Math.abs(p.z) > bz) { const k = Math.sign(p.z); p.z = k * bz; if (v.z * k > 0 && !this.tryWall(0, -k, inp)) v.z *= -.35; } }   // never leave the park
     const S = CFG.score; if (this.mode === 'grind') this.combo.tick(S.grindPerSec * (this.g.def.k || 1), dt); else if (this.mode === 'lip') this.combo.tick(S.lipPerSec, dt); else if (this.mode === 'wall') this.combo.tick(S.wallPerSec, dt); else if (this.manual) this.combo.tick(S.manualPerSec * (this.manual.trick ? S.flatBoost : 1), dt); else if (this.grab) this.combo.tick(S.grabPerSec * (this.grab.k || 1), dt);
@@ -100,7 +102,7 @@ export class Skater {
 
   /* ---------- in the air ---------- */
   takeoff(inp, popped) {
-    const v = this.vel, n = this.n; if (this.manual) this.endManual(); this.mode = 'air'; this.airT = 0; this.spin = 0; this.spun = 0; this.steerT = 0; this.coyote = popped ? 0 : CFG.pop.coyote; this.vert = null; this.over = null; this.popped = popped;
+    const v = this.vel, n = this.n; if (this.manual) this.endManual(); if (this.mode === 'ground') { this.gapX = this.pos.x; this.rode = false; } this.mode = 'air'; this.airT = 0; this.spin = 0; this.spun = 0; this.steerT = 0; this.coyote = popped ? 0 : CFG.pop.coyote; this.vert = null; this.over = null; this.popped = popped;
     if (n.y < Math.cos(CFG.air.vertAngle * D) && v.y > 2 && inp.y > .55) { const l = Math.hypot(n.x, n.z); this.over = { ox: -n.x / l, oz: -n.z / l }; }   // clearing the top: still close enough for a lip trick
     else if (n.y < Math.cos(CFG.air.vertAngle * D) && v.y > 2) { // straight up off a steep lip: stay above the ramp so you drop back into it
       const l = Math.hypot(n.x, n.z), ox = -n.x / l, oz = -n.z / l, o = v.x * ox + v.z * oz; v.x -= ox * (o + .55); v.z -= oz * (o + .55); this.vert = { ox, oz, y: this.pos.y, n: n.clone(), time: 2 * v.y / CFG.gravity }; this.up.copy(n); }
@@ -133,6 +135,7 @@ export class Skater {
     if (this.flip) { this.flip.t += dt; if (this.flip.t >= this.flip.T) this.landFlip(); }
     if ((inp.grab || this.grabWant > 0) && !this.flip && !this.grab && this.airT > .06) { this.grabWant = 0; this.startGrab(GRABS[dir8(inp.x, inp.y)]); }
     if (this.grab) { this.grab.t += dt; ground(p.x, p.z, q2); if (!inp.grab && this.grab.t > .18 || (v.y < 0 && p.y - q2.h < .45)) { this.grab = null; this.combo.endHold(); } }
+    if (this.side && this.wallWant > 0 && this.wallCool <= 0 && this.sideWall()) return;
     // move
     b.copy(p); p.addScaledVector(v, dt); ground(p.x, p.z, q); const gap = p.y - q.h; if (gap > 0) return;
     const deep = -gap * q.ny; if (q.ny > .95 && deep > .12 && deep < CFG.ledgeForgive && b.y - q.h > -CFG.ledgeForgive && v.y < 5) { p.y = q.h; return this.land(inp); }
@@ -140,6 +143,9 @@ export class Skater {
     if (v.x * q.nx + v.y * q.ny + v.z * q.nz > .5) { p.y = q.h + .005; return; }
     this.land(inp);
   }
+  sideWall() { // journey: grind next to a wall panel to run along it
+    const p = this.pos, v = this.vel, w = walls.find(w => p.x > w.x0 - .3 && p.x < w.x1 - 1.5 && p.y > w.y0 - .4 && p.y < w.y1); if (!w) return false; this.wallWant = this.grindWant = 0; if (this.flip) this.landFlip(); if (this.grab) { this.grab = null; this.combo.endHold(); }
+    this.wall1 = { nx: 0, nz: 1, tx: 1, tz: 0, t: 0, w, z: w.z + .08, vy: clamp(v.y * .5 + 1.4, .6, 3.6), speed: clamp(v.x, 7, CFG.side.max) }; this.mode = 'wall'; this.rode = true; this.vert = null; this.queue = null; this.spin = this.spun = 0; this.combo.hold(MOVES.wallride, CFG.score.wallStart); this.on('grind', { kind: 'ledge' }); return true; }
   tilt(to, k) { b.copy(this.up); this.up.lerp(to, k).normalize(); this.f.applyQuaternion(qt.setFromUnitVectors(b, this.up)); this.f.addScaledVector(this.up, -this.f.dot(this.up)).normalize(); }
   landFlip() { if (!this.flip) return; this.combo.add(this.flip.name, this.flip.pts); this.flip = null; }
   startFlip(d) { this.flip = { ...d, t: 0, T: CFG.tricks.flipTime * (d.time || 1) / this.dog.flip }; this.on('flip', { name: d.name }); }
@@ -159,6 +165,7 @@ export class Skater {
     let turn = 0; if (s > 2.5) { a.copy(v).multiplyScalar(1 / s); turn = Math.acos(clamp(this.f.dot(a), -1, 1)) / D; const off = Math.min(turn, 180 - turn); if (off > CFG.air.maxLandAngle && Math.abs(this.spun) > 25) return this.bail(); }
     const spins = Math.round(Math.abs(this.spun) / 180); if (spins > 0) this.combo.add(String(spins * 180), CFG.score.spin180 * spins * (1 + (spins - 1) * .35));
     else if (this.vert && p.y > 1 && this.airT > .75) this.combo.add(MOVES.bigair, CFG.score.vertAir);
+    if (this.side) { if (q.deck && q.deck.road !== this.road) { this.road = q.deck.road; this.combo.add(MOVES.high, CFG.score.high); } for (const g of gaps) if (this.gapX <= g.x0 && p.x >= g.x1 && (g.any || !this.rode)) this.combo.add(g.name, g.pts); this.gapX = 1e9; }
     const ramp = !!this.vert || n.y < .82; this.mode = 'ground'; this.vert = null; this.spin = 0; this.landT = 0; this.rampT = ramp ? 0 : 9; this.squash = clamp(hit / 13, .15, 1); if (s > .4) this.f.copy(v).multiplyScalar(1 / s); this.on('land', { hit, clean: this.combo.active }); if (ramp && this.t - this.revWant < CFG.revert.early) this.revert();
   }
 
@@ -169,7 +176,7 @@ export class Skater {
     b.copy(this.f).setY(0).normalize(); c.copy(dir).setY(0).normalize(); const ang = Math.acos(clamp(Math.abs(b.dot(c)), 0, 1)) / D, cross = b.x * c.z - b.z * c.x;
     const now = dir8(inp.x, inp.y, .4), way = now === 'none' ? this.grindDir || 'none' : now, sp1 = this.special && this.specialT > 0; const def = sp1 ? this.special : way === 'none' && ang > 42 ? GRINDS.slide : GRINDS[way], type = def.name; if (sp1) { this.combo.spend(); this.on('special', { name: type }); } this.special = null; this.btn = null; if (this.flip) this.landFlip(); if (this.grab) { this.grab = null; this.combo.endHold(); } if (this.manual) this.endManual();
     const spins = this.mode === 'air' ? Math.round(Math.abs(this.spun) / 180) : 0; if (spins) this.combo.add(String(spins * 180), CFG.score.spin180 * spins);
-    this.mode = 'grind'; this.vert = null; this.grindWant = 0; this.spin = this.spun = 0; this.g = { r, at: s.s + hit.t, sign, dir, def, type, side: cross < 0 ? -1 : 1, speed: Math.max(this.side ? CFG.side.minGrind : CFG.grind.minSpeed, Math.abs(v.dot(dir)), sp * .8), from: this.pos.clone(), t: 0 };
+    if (this.mode === 'ground') this.gapX = this.pos.x; this.rode = true; this.mode = 'grind'; this.vert = null; this.grindWant = 0; this.spin = this.spun = 0; this.g = { r, at: s.s + hit.t, sign, dir, def, type, side: cross < 0 ? -1 : 1, speed: Math.max(this.side ? CFG.side.minGrind : CFG.grind.minSpeed, Math.abs(v.dot(dir)), sp * .8), from: this.pos.clone(), t: 0 };
     this.steady(inp.x); this.queue = null; this.charge = -1; this.combo.hold(type, CFG.score.grindStart * (def.k || 1)); this.on('grind', { type, kind: r.kind });
   }
   stepGrind(dt, inp) {
@@ -228,7 +235,9 @@ export class Skater {
     this.touched = { nx, nz, x: p.x, z: p.z, vx: v.x, vz: v.z, t: this.t }; return false; }
   leaveWall(pop) { this.combo.endHold(); this.wall1 = null; this.mode = 'air'; this.airT = 0; this.popped = pop; this.nollie = false; this.vert = null; this.spin = this.spun = 0; this.steerT = 0; this.coyote = 0; this.charge = -1; this.wallCool = .35; this.grindCool = .1; this.up.copy(UP); this.f.copy(this.vel).setY(0); if (this.f.lengthSq() < .01) this.f.set(0, 0, 1); this.f.normalize(); this.on('air', { popped: pop }); }
   wallJump() { const w = this.wall1; this.vel.set(w.tx * w.speed + w.nx * 4.5, CFG.pop.max * .85, w.tz * w.speed + w.nz * 4.5); this.combo.endHold(); this.combo.add(MOVES.walljump, CFG.score.walljump); this.leaveWall(true); this.on('pop', { k: .8 }); }
-  stepWall(dt) { const w = this.wall1, p = this.pos, W = CFG.wall; w.t += dt; w.vy -= CFG.gravity * W.fall * dt; const top = wallTop(p.x - w.nx * .5, p.z - w.nz * .5); p.x += w.tx * w.speed * dt; p.z += w.tz * w.speed * dt; p.y += w.vy * dt; if (p.y > top - .5) { p.y = Math.max(p.y - 3 * dt, top - .5); w.vy = Math.min(w.vy, 0); }
+  stepWall(dt) { const w = this.wall1, p = this.pos, W = CFG.wall; w.t += dt; w.vy -= CFG.gravity * W.fall * dt;
+    if (this.side) { p.x += w.speed * dt; p.y = Math.min(p.y + w.vy * dt, w.w.y1 - .4); this.vel.set(w.speed, w.vy, 0); this.f.lerp(a.copy(this.vel).normalize(), 1 - Math.exp(-14 * dt)).normalize(); this.up.lerp(c.set(0, .18, 1).normalize(), 1 - Math.exp(-14 * dt)).normalize(); if (p.x > w.w.x1 || p.y < w.w.y0 - .6) { this.vel.y = Math.max(w.vy, 0) + CFG.grind.exitHop; this.leaveWall(false); } return; }
+    const top = wallTop(p.x - w.nx * .5, p.z - w.nz * .5); p.x += w.tx * w.speed * dt; p.z += w.tz * w.speed * dt; p.y += w.vy * dt; if (p.y > top - .5) { p.y = Math.max(p.y - 3 * dt, top - .5); w.vy = Math.min(w.vy, 0); }
     this.vel.set(w.tx * w.speed, w.vy, w.tz * w.speed); this.f.lerp(a.copy(this.vel).normalize(), 1 - Math.exp(-14 * dt)).normalize(); c.set(w.nx, .18, w.nz).normalize(); this.up.lerp(c, 1 - Math.exp(-14 * dt)).normalize(); ground(p.x, p.z, q);
     const low = p.y <= q.h + .06, ahead = wallTop(p.x + w.tx * .4, p.z + w.tz * .4) > p.y + .3, gone = wallTop(p.x - w.nx * .5, p.z - w.nz * .5) < p.y + .2; if (low) p.y = q.h + .06; if (low || ahead || gone || w.t > W.time) { const s = ahead ? w.speed * .3 : w.speed; this.vel.set(w.tx * s + w.nx * 2.6, Math.max(w.vy, low ? .5 : -3), w.tz * s + w.nz * 2.6); if (ahead) { p.x -= w.tx * .1; p.z -= w.tz * .1; } this.leaveWall(false); } }
   get canRevert() { return this.mode === 'ground' && this.rampT < CFG.revert.late; }

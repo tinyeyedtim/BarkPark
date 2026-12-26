@@ -56,7 +56,7 @@ export const FLAT = {
   'grab,grind':  { name: 'High Five',    pose: 'highfive' }
 };
 export const LIPS = { none: { name: 'Top Dog', pose: 'topdog' }, up: { name: 'Paws Up', pose: 'pawsup' }, down: { name: 'Lookout', pose: 'lookout' } };
-export const MOVES = { nollie: 'Snoot Pop', revert: 'U-Turn', wallride: 'Fence Runner', walljump: 'Fence Jumper', wallplant: 'Door Scratch', bigair: 'Big Air' };
+export const MOVES = { nollie: 'Snoot Pop', revert: 'U-Turn', wallride: 'Fence Runner', walljump: 'Fence Jumper', wallplant: 'Door Scratch', bigair: 'Big Air', high: 'High Road' };
 
 // Specials need a full Zoomies meter: two directions, then the button.
 export const SPECIALS = {

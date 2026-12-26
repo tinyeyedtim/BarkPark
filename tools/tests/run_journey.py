@@ -17,9 +17,10 @@ with sync_playwright() as p:
         for i in (range(int(sys.argv[3]) - 1, 20, 4) if len(sys.argv) > 3 else range(20)):
             name = ev(f"SKATE.Progress&&(SKATE.playLevel({i}),SKATE.stage.name)"); slow, fast = [ev(f"ride({i},{{dog:DG['{d}']}})") for d in dogs]
             ok(f'{name}: slowest and fastest dog finish without a bail', slow['done'] and fast['done'] and not slow['bails'] and not fast['bails'], [slow, fast]); ok(f'{name}: at least 60 seconds', fast['t'] >= 60, fast['t'])
-            got = set(slow['letters'] + fast['letters']); order = ev("SKATE.course.letters.map(l=>l[0]).join('')"); xs = ev("SKATE.course.letters.map(l=>l[1])"); ok(f'{name}: letters stand in order B-A-R-K', order == 'BARK' and xs == sorted(xs), order)
+            hi = [ev(f"ride({i},{{dog:DG['{d}'],high:true}})") for d in dogs]; ok(f'{name}: slowest and fastest dog finish on the high roads without a bail', all(h['done'] and not h['bails'] and h['roads'][0] == h['roads'][1] >= 1 for h in hi), hi); ok(f'{name}: the low road never needs the high one', slow['roads'][0] == 0, slow['roads'])
+            got = set(hi[0]['letters'] + hi[1]['letters']) | set(slow['letters'] + fast['letters']); order = ev("SKATE.course.letters.map(l=>l[0]).join('')"); xs = ev("SKATE.course.letters.map(l=>l[1])"); ok(f'{name}: letters stand in order B-A-R-K', order == 'BARK' and xs == sorted(xs), order)
             tries = [ev(f"ride({i},{{dog:DG.jax,extra:{e},flip:{f}}})") for e, f in ((.3, 'true'), (.6, 'false'), (1, 'false'))]; [got.update(t['letters']) for t in tries]; ok(f'{name}: every letter can be reached', got == set('BARK'), ''.join(sorted(got))); print('     with tricks:', tries[0], flush=True)
-            ok(f'{name}: every rail and ledge can be ridden', slow['rails'][0] == slow['rails'][1], slow['rails'])
+            ok(f'{name}: every rail, ledge and wall can be ridden', len(set(map(str, slow['used'] + hi[0]['used'] + hi[1]['used']))) == slow['all'], [slow['used'], hi[0]['used'], slow['all']])
             n = ev("SKATE.course.cps.length"); ok(f'{name}: 3 to 5 checkpoints', 3 <= n <= 5, n)
         ok('no errors', not pg.errs, pg.errs[:3])
     if what in ('all', 'rules'):

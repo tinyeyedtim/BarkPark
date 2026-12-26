@@ -21,7 +21,7 @@ export const CFG = {
   bail: { time: 1.05, wallSpeed: 13 },
   wallDepth: .28, stepUp: .14, ledgeForgive: .5,
 
-  score: { spin180: 100, vertAir: 150, grab: 60, grabPerSec: 260, grindStart: 100, grindPerSec: 320, manualStart: 50, manualPerSec: 190, flat: 150, flatBoost: 1.5, nollie: 60, revert: 100, lipStart: 200, lipPerSec: 380, wallStart: 150, wallPerSec: 350, walljump: 200, wallplant: 200, switchBonus: 1.2,
+  score: { spin180: 100, vertAir: 150, grab: 60, grabPerSec: 260, grindStart: 100, grindPerSec: 320, manualStart: 50, manualPerSec: 190, flat: 150, flatBoost: 1.5, nollie: 60, revert: 100, lipStart: 200, lipPerSec: 380, wallStart: 150, wallPerSec: 350, walljump: 200, wallplant: 200, high: 400, switchBonus: 1.2,
            meterTrick: .04, meterBank: [.45, 7000],   // Zoomies meter: how much each trick adds, and the most a banked combo adds (reached at this many points)
           
            repeat: [1, .75, .5, .35, .25], comboGrace: .42, letter: 750, allLetters: 7500 },

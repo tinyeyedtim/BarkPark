@@ -39,6 +39,8 @@ export class Geo {
 
 /* ---------- pieces ---------- */
 const features = [];
+// Journey only. decks: floors above the path, solid from above and open from below. walls: panels to ride along. gaps: jumps that pay a bonus
+export const decks = [], walls = [], gaps = [];
 export const rails = [];      // things you can grind: { pts:[[x,y,z]..], closed, kind }
 const rail = (kind, pts, o = {}) => { if (lay) pts = pts.map(p => [p[0], p[1] + lay(p[0], p[2]), p[2]]); const r = { kind, pts, closed: false, ...o }; const n = r.closed ? pts.length : pts.length - 1; r.segs = []; r.len = 0;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); r.segs.push({ a, b, L, s: r.len, d: [(b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L] }); r.len += L; } rails.push(r); return r; };
@@ -301,13 +303,14 @@ export function setPark(o) { X = o.X; Z = o.Z; rim = o.rim ?? 9; LOOK = { back: 
 let INDEX = null; const CUT = 8;   // a long course is cut into short stretches, so finding the ground only looks at the pieces close by
 function indexCourse() { INDEX = Array.from({ length: Math.ceil(2 * X / CUT) + 1 }, () => []); for (const f of features) { const a = f.x0 ?? f.ox, b = f.x1 ?? f.ox + f.pr.W; for (let i = Math.max(0, Math.floor((a + X) / CUT)); i <= Math.min(INDEX.length - 1, Math.floor((b + X) / CUT)); i++) INDEX[i].push(f); } }
 export { Extrude, rail, features, line, flat, arcUp, bend };
-export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
+export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
 /* ---------- height lookup: o = { h, gx, gz, nx, ny, nz, kind } ---------- */
-export function ground(x, z, o) {
-  o.h = 0; o.gx = o.gz = 0; o.kind = 0;
+export function ground(x, z, o, feet) {   // feet: how high the rider is. Only then do decks count, and only the ones below the feet
+  o.h = 0; o.gx = o.gz = 0; o.kind = 0; o.deck = null;
   if (x < -X || x > X || z < -Z || z > Z) { o.h = rim; o.nx = o.nz = 0; o.ny = 1; return o; }
   const list = INDEX ? INDEX[Math.floor((x + X) / CUT)] : features; for (let i = 0; i < list.length; i++) if (list[i].h(x, z, o) && list[i].own) break;      // the bowl deck owns its area
+  if (feet !== undefined) for (const d of decks) if (x >= d.x0 && x <= d.x1) { const h = d.y + d.k * (x - d.x0); if (h > o.h && h <= feet) { o.h = h; o.gx = d.k; o.gz = 0; o.kind = 0; o.deck = d; } }
   const l = 1 / Math.hypot(o.gx, 1, o.gz); o.nx = -o.gx * l; o.ny = l; o.nz = -o.gz * l; return o;
 }
 const tmp = {}; export const heightAt = (x, z) => ground(x, z, tmp).h;
