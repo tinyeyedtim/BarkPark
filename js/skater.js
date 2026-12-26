@@ -116,9 +116,10 @@ export class Skater {
   stepAir(dt, inp) {
     const v = this.vel, p = this.pos, A = CFG.air; this.airT += dt; v.y -= CFG.gravity * dt;
     // spin
-    const V0 = this.vert; if (V0?.held && (Math.abs(inp.x) < .25 || Math.sign(inp.x) !== V0.held)) V0.held = 0; this.steerT = Math.abs(inp.x) > .35 && !V0?.held ? this.steerT + dt : 0; let rate = 0;
+    const V0 = this.vert, ix = this.side ? inp.turn || 0 : inp.x;   // Journey: the stick pushes, so it does not spin you. inp.fast (triggers, Q and E) does
+    if (V0?.held && (Math.abs(ix) < .25 || Math.sign(ix) !== V0.held)) V0.held = 0; this.steerT = Math.abs(ix) > .35 && !V0?.held ? this.steerT + dt : 0; let rate = 0;
     if (inp.fast) { this.steerT = 1; rate = inp.fast * A.spin * A.fast * this.dog.spin; }
-    else if (this.steerT > A.spinDelay) rate = inp.x * A.spin * this.dog.spin;
+    else if (this.steerT > A.spinDelay) rate = ix * A.spin * this.dog.spin;
     else if (this.vert && Math.abs(this.spun) < 20) rate = 180 / Math.max(.3, this.vert.time * .92) * (Math.abs(this.spin) < 180 ? 1 : 0);
     else { const base = this.vert ? 180 : 0, off = this.spin - base, goal = Math.round(off / 180) * 180 + base, d = goal - this.spin; rate = clamp(d * 12, -A.alignRate, A.alignRate); }
     if (this.steerT > A.spinDelay) this.spun += rate * dt; this.spin += rate * dt; this.f.applyQuaternion(qt.setFromAxisAngle(this.up, -rate * D * dt));

@@ -2,7 +2,7 @@
 import { CFG } from './config.js';
 import { dir8 } from './tricks.js';
 const coarse = matchMedia('(pointer: coarse)').matches;
-export const input = { x: 0, y: 0, jump: false, grab: false, hold: false, fast: 0, look: 0, touch: false, scheme: 'buttons', side: false, events: [], device: coarse ? 'touch' : 'kb', menu: false, typing: () => false, balancing: () => false, keyX: false, keyY: false, air: () => false, nearRail: () => false, canRevert: () => false, onDevice() {}, onPause() {}, onNav() {}, onAny() {} };
+export const input = { x: 0, y: 0, jump: false, grab: false, hold: false, fast: 0, turn: 0, look: 0, touch: false, scheme: 'buttons', side: false, events: [], device: coarse ? 'touch' : 'kb', menu: false, typing: () => false, balancing: () => false, keyX: false, keyY: false, air: () => false, nearRail: () => false, canRevert: () => false, onDevice() {}, onPause() {}, onNav() {}, onAny() {} };
 const keys = new Set(), push = (type, dir) => { if (!input.menu) input.events.push({ type, dir, seq: recent() }); };
 let hist = [], lastWay = 'none'; const track = (x, y, now) => { const d = Math.hypot(x, y) < .55 ? 'none' : dirOf(x, y); if (d !== lastWay && d !== 'none') { if (d === 'right' && input.side && !input.air() && !input.balancing()) push('push'); hist.push([d, now]); if (hist.length > 2) hist.shift(); } lastWay = d; }, recent = () => hist.length === 2 && performance.now() - hist[0][1] < 800 ? [hist[0][0], hist[1][0]] : null;   // the last two directions, for specials
 const setDevice = d => { if (input.device !== d) { input.device = d; input.onDevice(d); } input.touch = d === 'touch'; };
@@ -65,13 +65,13 @@ function pollPad(now) {
   const rx = g.axes[2] || 0, ry = -(g.axes[3] || 0), rl = Math.hypot(rx, ry); if (x || y || rl > .5 || g.buttons.some(b => b.pressed)) { setDevice(/054c|dualsh|dualse|playstation|wireless controller/i.test(g.id) ? 'ps' : 'xbox'); if (g.buttons.some((b, i) => b.pressed && !last[i])) input.onAny(); }
   if (hit(9)) input.onPause();
   if (input.menu) { const d = dirOf(x, y); if (d !== 'none') { if (d !== navD || now - navT > 260) { navD = d; navT = now; input.onNav(d); } } else navD = ''; if (hit(0)) input.onNav('ok'); if (hit(1)) input.onNav('back'); calm(); }
-  else { pad.x = x; pad.y = y; track(x, y, now); const way = dir8(x, y); if (hit(2)) push('flip', way); if (hit(1)) push('grab', way); if (hit(3)) push('grind', way); if (hit(7)) push('switch'); pad.hold = B(3); pad.fast = (B(5) ? 1 : 0) - (B(4) ? 1 : 0); pad.look = input.air() ? 0 : rx;
-    if (hit(6)) { if (input.air()) push('over'); else pad.nollie = true; } else if (!B(6) && pad.nollie) { pad.nollie = false; push('nollie'); } if (last[0] && !B(0) && pad.jump) push('ollie'); pad.jump = B(0) && (pad.jump || !last[0]); if (rl > .7 && !flicked) { flicked = true; const d = dirOf(rx, ry); if (d !== 'up' && input.air()) push('flip', d); } if (rl < .35) flicked = false; pad.grab = B(1) || (rl > .7 && dirOf(rx, ry) === 'up'); }
+  else { pad.x = x; pad.y = y; track(x, y, now); const way = dir8(x, y); if (hit(2)) push('flip', way); if (hit(1)) push('grab', way); if (hit(3)) push('grind', way); if (hit(7) && !input.side) push('switch'); pad.hold = B(3); const js = input.side; pad.fast = (B(5) || js && B(7) ? 1 : 0) - (B(4) || js && B(6) ? 1 : 0); /* Journey: the triggers spin, like the bumpers */ pad.look = input.air() ? 0 : rx;
+    if (js) pad.nollie = false; else if (hit(6)) { if (input.air()) push('over'); else pad.nollie = true; } else if (!B(6) && pad.nollie) { pad.nollie = false; push('nollie'); } if (last[0] && !B(0) && pad.jump) push('ollie'); pad.jump = B(0) && (pad.jump || !last[0]); if (rl > .7 && !flicked) { flicked = true; const d = dirOf(rx, ry); if (d !== 'up' && input.air()) push('flip', d); } if (rl < .35) flicked = false; pad.grab = B(1) || (rl > .7 && dirOf(rx, ry) === 'up'); }
   last = g.buttons.map((b, i) => B(i));
 }
 
 /* ---- quick up-down (or down-up) starts a manual ---- */
-let side = 0, lastSide = 0, sideT = 0;
+let side = 0, lastSide = 0, sideT = 0, fresh = false;
 function senseManual(y, now) {
   const s = y > .55 ? 1 : y < -.55 ? -1 : 0; if (s && s !== side) { if (lastSide === -s && now - sideT < CFG.manual.window * 1000) { push('manual', s > 0 ? 'up' : 'down'); lastSide = 0; } else lastSide = s; sideT = now; } side = s;
 }
@@ -79,6 +79,7 @@ export function pollInput(now) {
   pollPad(now); if (input.menu) { input.x = input.y = input.fast = input.look = 0; input.jump = input.grab = input.hold = false; input.events.length = 0; return; }
   const a = T.act; if (a && a.air && !input.air()) { if (!a.landed) a.landed = now; if (!T.grab && (!a.done || now - a.landed > 150)) { a.air = a.done = false; a.landed = 0; T.jump = true; a.t = now; } } else if (a) a.landed = 0;   // landed with the thumb still down: start the next ollie
   const px = pad.x, py = pad.y, k1 = kx(), k2 = ky(); input.keyX = !!k1 || (!!px && pad.dx); input.keyY = !!k2 || (!!py && pad.dy); input.x = k1 || px || T.x; input.y = k2 || py || T.y; input.jump = keys.has('Space') || keys.has('KeyK') || keys.has('nollie') || pad.jump || pad.nollie || T.jump; input.hold = keys.has('KeyI') || pad.hold || T.hold; input.fast = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0) || pad.fast; input.look = pad.look; input.grab = keys.has('KeyL') || pad.grab || T.grab;
+  if (!input.air()) fresh = false; else if (Math.abs(T.x) < .3) fresh = true; input.turn = fresh ? T.x : 0;   // Journey on a touch screen: only a new push of the stick in the air spins, not one still held from pushing
   track(input.x, T.stick ? T.ry : input.y, now); senseManual(input.y, now);
 }
 export const resetInput = drop;
