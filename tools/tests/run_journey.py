@@ -1,10 +1,10 @@
-"""Journey mode. python tools/tests/run_journey.py URL [levels|rules|look]   (levels 1 and levels 2 do half each, to run side by side)"""
+"""Journey mode. python tools/tests/run_journey.py URL [levels|rules|look]   (levels 1 to levels 4 do a quarter each, to run side by side)"""
 import sys, json, os
 from playwright.sync_api import sync_playwright
 url = sys.argv[1]; what = sys.argv[2] if len(sys.argv) > 2 else 'all'; bad = 0; here = os.path.dirname(os.path.abspath(__file__))
 def ok(name, good, info=''):
     global bad; bad += not good; print(('ok   ' if good else 'FAIL ') + name + ('' if good and what != 'levels' else f'  {info}'), flush=True)
-KEY = 'bark-park-journey-v1'; ALL = json.dumps({'at': 0, 'levels': {f'j{i}': {'best': 0, 'stars': [], 'done': True} for i in range(1, 11)}})
+KEY = 'bark-park-journey-v1'; ALL = json.dumps({'at': 0, 'levels': {f'j{i}': {'best': 0, 'stars': [], 'done': True} for i in range(1, 21)}})
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio'])
     def page(w=844, h=390, touch=True, saved=None):
@@ -14,16 +14,17 @@ with sync_playwright() as p:
     if what in ('all', 'levels'):
         pg = page(saved=ALL); ev = pg.evaluate
         dogs = ev("async()=>{const {DOGS}=await import('./js/config.js');window.DG=DOGS;const l=Object.keys(DOGS).sort((a,b)=>DOGS[a].speed-DOGS[b].speed);return [l[0],l.at(-1)]}")
-        for i in (range(int(sys.argv[3]) - 1, 10, 2) if len(sys.argv) > 3 else range(10)):
+        for i in (range(int(sys.argv[3]) - 1, 20, 4) if len(sys.argv) > 3 else range(20)):
             name = ev(f"SKATE.Progress&&(SKATE.playLevel({i}),SKATE.stage.name)"); slow, fast = [ev(f"ride({i},{{dog:DG['{d}']}})") for d in dogs]
             ok(f'{name}: slowest and fastest dog finish without a bail', slow['done'] and fast['done'] and not slow['bails'] and not fast['bails'], [slow, fast]); ok(f'{name}: at least 60 seconds', fast['t'] >= 60, fast['t'])
             got = set(slow['letters'] + fast['letters']); order = ev("SKATE.course.letters.map(l=>l[0]).join('')"); xs = ev("SKATE.course.letters.map(l=>l[1])"); ok(f'{name}: letters stand in order B-A-R-K', order == 'BARK' and xs == sorted(xs), order)
             tries = [ev(f"ride({i},{{dog:DG.jax,extra:{e},flip:{f}}})") for e, f in ((.3, 'true'), (.6, 'false'), (1, 'false'))]; [got.update(t['letters']) for t in tries]; ok(f'{name}: every letter can be reached', got == set('BARK'), ''.join(sorted(got))); print('     with tricks:', tries[0], flush=True)
+            ok(f'{name}: every rail and ledge can be ridden', slow['rails'][0] == slow['rails'][1], slow['rails'])
             n = ev("SKATE.course.cps.length"); ok(f'{name}: 3 to 5 checkpoints', 3 <= n <= 5, n)
         ok('no errors', not pg.errs, pg.errs[:3])
     if what in ('all', 'rules'):
         pg = page(); ev = pg.evaluate; ev("SKATE.show('select')"); pg.click('#select [data-act=journey]'); ok('Journey button opens the map', ev("document.body.dataset.screen") == 'map' and ev('SKATE.park') == 'map')
-        ok('only the first place is open', ev("[...document.querySelectorAll('#spots button')].filter(b=>!b.classList.contains('locked')).length") == 1); ev('SKATE.playLevel(3)'); ok('a locked level does not start', ev('SKATE.state') == 'menu'); ok('cannot walk to a locked place', ev('SKATE.map.go(1)') is False)
+        ok('only the first place of each island is open', ev("[...document.querySelectorAll('#spots button')].map((b,i)=>b.classList.contains('locked')?0:i+1).filter(Boolean).join()") == '1,11'); pg.click('#mapIsle'); ok('the button goes to island 2', ev('SKATE.map.at') == 10 and ev('SKATE.park') == 'map2' and pg.inner_text('#mapName').startswith('11.')); pg.wait_for_timeout(150); pg.click('#mapPlay'); ok('level 11 starts', ev('SKATE.park') == 'j11'); ev('SKATE.openMap()'); ok('Quit comes back to the same island', ev('SKATE.park') == 'map2'); pg.click('#mapIsle'); ev('SKATE.playLevel(3)'); ok('a locked level does not start', ev('SKATE.state') == 'menu'); ok('cannot walk to a locked place', ev('SKATE.map.go(1)') is False)
         pg.click('#mapPlay'); ok('level 1 starts', ev('SKATE.state') == 'play' and ev('SKATE.park') == 'j1')
         run = "n=>{for(let i=0;i<n;i++)SKATE.tick(SKATE.cfg.step)}"; ev(run, 240); ok('you start standing still', ev('Math.abs(SKATE.sk.vel.x)') < .01); v = []
         for i in range(4): ev("SKATE.input.events.push({type:'push'})"); ev(run, 110); v.append(round(ev('SKATE.sk.vel.x'), 2))
@@ -36,7 +37,7 @@ with sync_playwright() as p:
         ev("SKATE.show('select')"); pg.wait_for_timeout(100); ok('leaving puts the parks back', ev('SKATE.park') == 'city' and not ev('SKATE.input.side') and not ev('SKATE.sk.side')); ev('SKATE.begin(false)'); ev(run, 240); ok('a park run rolls off by itself as before', ev('SKATE.sk.speed') > 5 and ev("getComputedStyle(document.getElementById('best')).display") == 'none' and ev("getComputedStyle(document.getElementById('clock')).display") != 'none')
         ok('scores and settings of the parks untouched', ev("Object.keys(localStorage).filter(k=>k.includes('scores')).length") == 0); ok('no errors', not pg.errs, pg.errs[:3])
         # real keys and thumbs
-        pg = page(1280, 720, False, ALL); pg.evaluate('SKATE.openMap()'); pg.wait_for_timeout(100); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(2600); ok('right arrow goes to the next place', pg.evaluate('SKATE.map.at') == 1); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); ok('Enter starts it', pg.evaluate('SKATE.park') == 'j2')
+        pg = page(1280, 720, False, ALL); pg.evaluate('SKATE.openMap()'); pg.wait_for_timeout(100); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(2600); ok('right arrow goes to the next place', pg.evaluate('SKATE.map.at') == 1); pg.evaluate('SKATE.openMap(9)'); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(150); ok('right from place 10 sails to island 2', pg.evaluate('[SKATE.map.at,SKATE.park].join()') == '10,map2'); pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(150); ok('and left comes back', pg.evaluate('[SKATE.map.at,SKATE.park].join()') == '9,map'); pg.evaluate('SKATE.openMap(1)'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); ok('Enter starts it', pg.evaluate('SKATE.park') == 'j2')
         for _ in range(3): pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(260)
         ok('right arrow pushes', pg.evaluate('SKATE.sk.gear') == 3, pg.evaluate('SKATE.sk.gear')); pg.keyboard.press('Escape'); pg.wait_for_timeout(80); pg.click('#pause [data-act=quit]'); ok('Quit goes to the map', pg.evaluate('SKATE.park') == 'map'); pg.keyboard.press('Escape'); pg.wait_for_timeout(60); ok('no errors with keys', not pg.errs, pg.errs[:3])
         # controller: the stick pushes and never spins, the triggers spin

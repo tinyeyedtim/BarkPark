@@ -22,12 +22,12 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 - **Mega Woof**: a wooden mega park. Drop in from the tower, clear the gap (or take the bridge), hit the next jump and fly off the tall wall
 
 ## Journey
-Ten long side-on levels on a world map: City Park, Hydrant Plaza, Boardwalk Beach, Zoomie Run, Big Dog Bowl, Rooftops, The Bone Yard, Halfpipe, Subway and Mega Woof. Any dog can skate it.
+Twenty long side-on levels on two islands. Island 1: City Park, Hydrant Plaza, Boardwalk Beach, Zoomie Run, Big Dog Bowl, Rooftops, The Bone Yard, Halfpipe, Subway and Mega Woof. Island 2, all wood and concrete, each with its own main obstacle: Backyard Boards (spines), Drainage Ditch (banks), Lumber Yard (stacks to hop), The Underpass (ledges and manuals), Old Barn (rainbow rails), The Spillway (kinked rails), Splinter Hills (bumps), Parking Garage (drops), Concrete Waves (bowls) and The Big Build (everything). Both islands are open from the start. Any dog can skate it.
 - The dog rolls by itself. **Push** three times for top speed (Push button, right arrow or D, or right on the stick). Left brakes. The stick does not spin you here: use LT / RT (L2 / R2), the bumpers, or Q / E. On a touch screen, let go of the stick and press left or right again in the air.
 - A bail puts you back at the last checkpoint, standing still, with the score you had there.
 - B, A, R and K hang in order along each level. Each level keeps its own high score and three stars: no bails, the goal score, and B-A-R-K. Finishing one opens the next.
 - `js/levels.js` has the courses (short words such as `gap5` or `rl12,.65`, explained in the file) and colours, `js/scenery.js` everything you see, `js/journey.js` the map, camera and saving. Progress is kept under `bark-park-journey-v1`.
-- `python tools/tests/run_journey.py URL [levels 1|levels 2|rules|look]` rides every level with a test rider. Run it after any change to a course.
+- `python tools/tests/run_journey.py URL [levels 1..4|rules|look]` rides every level with a test rider. Run it after any change to a course.
 
 ## Dogs
 Each has its own speed, spin and balance, and its own special: with a full Zoomies meter, in the air, press left, right, then grab.
