@@ -33,6 +33,14 @@ export const CFG = {
   side: { from: .35, build: 2, top: 11, dogs: .35, accel: 13, drag: .7, max: 15.5, climb: .6, bailTime: 1, minGrind: 3,
           cam: { fov: 40, dist: 11.4, height: 3, look: 1.25, back: 1.1, lead: [1.6, 3.4] } },
 
+  // the King's crew. In a level's run: pup, conga, guard and wheel. They always meet you at the same spot. w: flat ground they take, high: clear this height, half: half their length, meet: how fast they roll at you (part of your speed), from: how far away they start, pts: for clearing one in the air
+  foes: { pup: { w: 1, high: .5, half: .5, meet: .3, from: 13, name: 'Roller Pup', bonus: 'Pup Hop', pts: 150 },
+          conga: { w: 2.6, high: .55, half: 1.35, meet: .16, from: 14, name: 'Conga Line', bonus: 'Conga Hop', pts: 350 },
+          guard: { w: 1, high: .85, half: .55, meet: .4, from: 16, name: 'Blade Guard', bonus: 'Guard Dodge', pts: 300 },
+          wheel: { w: 1, high: .5, half: .4, meet: .55, from: 15, name: 'Loose wheel', bonus: 'Wheel Hop', pts: 200 }, warn: 24 },   // warn: metres before the meeting spot that the warning shows
+  // who skates ahead of you, how far, and whether it is a contest (their score counts up to the level's goal) or a chase. panic: part of the course after which they lose their cool
+  bosses: { j10: { who: 'duke', name: 'Duke', lead: 5.6 }, j20: { who: 'king', name: 'The King', lead: 6.2, chase: true, panic: .72 }, j25: { who: 'king', name: 'The King', lead: 5.8, panic: .66 } },
+
   camera: { duo: [40, 1.35],   // two players, half the height each: how wide the view is, and how far back
             fov: 64, dist: 4.5, height: 2.05, look: .9, follow: 3.6, airFollow: 1.5,
             zooms: [['far', 1], ['close', 1.2], ['closer', 1.4], ['closest', 1.65]], zoomPhone: 3, zoomComputer: 0 },   // how much bigger the dog looks, and which one each device starts on

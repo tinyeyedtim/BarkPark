@@ -9,7 +9,7 @@ const ax = V(1, 0, 0), ay = V(0, 1, 0), az = V(0, 0, 1), t1 = V(), t2 = V(), t3 
 // Trick poses. Body: bx, by move it, rx, ry, rz turn it (roll, turn, nose up). hip, chest, neck, head: bend (+ lifts). look: head turn. ears.
 // Paws: f / b for front / back and l / r for left / right, then x, y, z. pf, pb: 1 = paws stay on the board, 0 = they move with the body. Board: ox, oy, oz move it, orx, ory, orz turn it.
 const swing = t => { const u = t % .95 / .95; return u < .3 ? -u / .3 : u < .5 ? -1 + (u - .3) / .2 * 2.2 : 1.2 * (1 - (u - .5) / .5); };   // the bat: back, through, and round again
-const POSES = {
+export const POSES = {
   playbow: t => ({ rz: -20, by: .02, flx: .1, frx: .1, fly: .02, fry: .02, hip: 10, neck: 22, head: 14, orz: -14, wag: 1.5 }),
   hydrant: t => ({ rx: -10, brz: .2, bry: .28, brx: -.04, look: -34, head: 8, orx: 16 }),
   scratch: t => ({ rx: 13, blx: .27, bly: .26 + Math.sin(t * 34) * .03, blz: .07, neck: 6, look: 36, head: 8, orx: -14 }),

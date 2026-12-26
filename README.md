@@ -36,6 +36,12 @@ Every park and every Journey level has three score goals (High Score 50,000, Cra
 - `js/toons.js` draws the dogs, `js/sets.js` the backgrounds and props, `js/comic.js` is the book. `python tools/shoot_comic.py URL [name]` takes the pictures of parks and levels behind the scenes (`assets/comic`).
 - `python tools/tests/run_story.py URL [phone|desk|flow|words]` reads through it.
 
+## The King's crew
+Levels 5, 8, 10, 14, 17 and 20 have enemies. In a level's `run` they are the words `pup`, `conga`, `guard` and `wheel`; each needs about 10 metres of flat ground on both sides. They always meet the player at the same spot, so a jump works the same every time. A dog who clears one in the air gets a few points.
+- `js/config.js`: `foes` (size, speed, points) and `bosses` (who skates ahead, how far, contest or chase).
+- `js/foes.js` is what they do, `js/villains.js` how they look: the Boxer and Shepherd models, repainted, on skates.
+- `python tools/tests/run_foes.py URL [levels, like 5,8]` checks that every dog can clear them and that they still hit.
+
 ## Journey
 Twenty long side-on levels on two islands. Island 1: City Park, Hydrant Plaza, Boardwalk Beach, Zoomie Run, Big Dog Bowl, Rooftops, The Bone Yard, Halfpipe, Subway and Mega Woof. Island 2, all wood and concrete, each with its own main obstacle: Backyard Boards (spines), Drainage Ditch (banks), Lumber Yard (stacks to hop), The Underpass (ledges and manuals), Old Barn (rainbow rails), The Spillway (kinked rails), Splinter Hills (bumps), Parking Garage (drops), Concrete Waves (bowls) and The Big Build (everything). Both islands are open from the start. Every level has at least one place with two routes: stay low, or go up to the second floor (yellow arrow signs) by a held ollie, a ramp or a rail. From level 2 on, one letter is up there. There are also double stair sets, long handrails, ledges beside stairs, ramp-to-ramp gaps, rail gaps and gaps with a wall to ride (Grind next to the wall). Any dog can skate it.
 - **Hold ollie to speed up** (`side.build` in `js/config.js`: 2 seconds to top speed), let go to jump. The speed stays until a bail, which puts it back to nothing. The stick, D-pad and arrows never change your speed: they are for tricks. With a controller or keys the stick does not spin you: use LT / RT (L2 / R2), the bumpers, or Q / E. On a touch screen, hold the stick left or right in the air to spin, like in the parks; a quick press only aims the trick.
