@@ -71,7 +71,7 @@ function pollPad(now) {
 }
 
 /* ---- quick up-down (or down-up) starts a manual ---- */
-let side = 0, lastSide = 0, sideT = 0, fresh = false;
+let side = 0, lastSide = 0, sideT = 0;
 function senseManual(y, now) {
   const s = y > .55 ? 1 : y < -.55 ? -1 : 0; if (s && s !== side) { if (lastSide === -s && now - sideT < CFG.manual.window * 1000) { push('manual', s > 0 ? 'up' : 'down'); lastSide = 0; } else lastSide = s; sideT = now; } side = s;
 }
@@ -79,7 +79,7 @@ export function pollInput(now) {
   pollPad(now); if (input.menu) { input.x = input.y = input.fast = input.look = 0; input.jump = input.grab = input.hold = false; input.events.length = 0; return; }
   const a = T.act; if (a && a.air && !input.air()) { if (!a.landed) a.landed = now; if (!T.grab && (!a.done || now - a.landed > 150)) { a.air = a.done = false; a.landed = 0; T.jump = true; a.t = now; } } else if (a) a.landed = 0;   // landed with the thumb still down: start the next ollie
   const px = pad.x, py = pad.y, k1 = kx(), k2 = ky(); input.keyX = !!k1 || (!!px && pad.dx); input.keyY = !!k2 || (!!py && pad.dy); input.x = k1 || px || T.x; input.y = k2 || py || T.y; input.jump = keys.has('Space') || keys.has('KeyK') || keys.has('nollie') || pad.jump || pad.nollie || T.jump; input.hold = keys.has('KeyI') || pad.hold || T.hold; input.fast = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0) || pad.fast; input.look = pad.look; input.grab = keys.has('KeyL') || pad.grab || T.grab;
-  if (!input.air()) fresh = false; else if (Math.abs(T.x) < .3) fresh = true; input.turn = fresh ? T.x : 0;   // Journey on a touch screen: only a new push of the stick in the air spins, not one still held from before
+  input.turn = T.x;   // Journey on a touch screen: the stick spins, held or pressed in the air, like in the parks. Controllers and keys have their own spin buttons
   track(input.x, T.stick ? T.ry : input.y, now); senseManual(input.y, now);
 }
 export const resetInput = drop;
