@@ -85,6 +85,7 @@ Speed, gravity, pop, spin, balance, scoring and camera are all in `js/config.js`
 The pause menu has a Zoom button that brings the camera closer to your dog. Phones start on the closest view.
 
 ## Files
+- `assets/parks/` the pictures on the Pick a park screen, which comes after choosing 2-minute run or Free skate. Take them again with `python tools/shoot_parks.py URL` when a park changes, and list a new one in `sw.js`
 - `js/` game code: `park.js` (map), `skater.js` (physics), `tricks.js` (trick names), `combo.js` (scoring), `scores.js` (high scores), `input.js`, `dog.js`, `art.js`, `fx.js`, `audio.js`, `main.js`
 - `js/builder.js` works out the other parks on a second processor core while you are in the menus, so changing park is quick. Check with `tools/tests/run_lag.py`
 - To add a park: write its layout function in `js/park.js`, its murals in `DECOR` in `js/art.js`, and its name in `PARKS`
