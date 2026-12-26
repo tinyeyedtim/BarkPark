@@ -67,7 +67,7 @@ Jax and Judge are always loaded. The breeds are behind the middle card, "More do
 | Manual / nose manual | Up, down / down, up | Same | Same | Same |
 | Revert, just after a ramp landing | O | RT / R2 | Revert | Tap |
 | Switch stance | O | RT / R2 | | |
-| Nollie (hold, release) | U | LT / L2 | | |
+| Snoot Pop, a nollie (hold, release) | U | LT / L2 (Journey: LB / L1) | | |
 | Fast spin | Q / E | LB / RB, L1 / R1 | | |
 | Climb over a ramp | Hold up, or U in the air | Hold up, or LT / L2 in the air | Hold up | Hold up |
 | Look around | | Right stick | | |
