@@ -122,6 +122,7 @@ export function dog(x, who, cx, cy, s, o = {}) { const d = CAST[who], p = { ...P
   if (d.halo && who === 'god') wings(y, ax * s, ay * s, s, lw);
   shade(c, d, s * q, lw * q); const hd = canvas(M * 2 * q, M * 2 * q), z = hd.getContext('2d'); z.scale(q, q); z.translate(M, M); z.rotate(p.rot || 0); face(z, who, hx * s, hy * s, s * (o.head || .92), { ...o, hold: o.pose === 'swing' ? '' : o.hold }); shade(hd, d, s * q, lw * q); y.save(); y.setTransform(1, 0, 0, 1, 0, 0); y.drawImage(hd, 0, 0); y.restore();
   if (o.paw) { y.save(); held(y, o.paw, p.fr[1][0] * s, p.fr[1][1] * s, s); y.restore(); }
+  if (o.shade) { y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = o.shade; y.fillRect(0, 0, c.width, c.height); }   // only a shadow: we do not know who it is
   x.save(); x.translate(cx, cy); x.rotate(o.rot || 0); if (o.flip) x.scale(-1, 1); if (d.rim && !o.flat) glow(x, c, M, d.rim, s * .05); if (o.edge) glow(x, c, M, o.edge, s * .07); x.drawImage(c, -M, -M, M * 2, M * 2); x.restore(); }
 function star(x, cx, cy, r, lw) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - 1.57, q = i % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } x.closePath(); ink(x, GOLD, lw * .7); }
 export function wings(x, cx, cy, s, lw) { soft(x, [[0, 0], [-.3, -.5], [-.78, -.74], [-.7, -.46], [-.82, -.36], [-.62, -.2], [-.64, -.06], [-.36, .04]].map(([a, b]) => [cx + a * s, cy + b * s])); ink(x, '#fffaf0', lw); }
