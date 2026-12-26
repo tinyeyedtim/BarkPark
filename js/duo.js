@@ -63,13 +63,14 @@ export class Duo {
   toggle(auto) { this.phase === 'play' ? this.pause() : !auto && this.resume(); }
   over(s, r) { if (this.phase !== 'play' || this.done[s]) return; this.done[s] = r; this.noise[s] = [0, 'none']; if (this.done.every(Boolean)) return this.end(); if (MODES[this.mode][0] === 'race') this.limit = RACE_LEFT; }
   win(id, what) { return Goals.win(id, what); }   // a goal or a golden bone, by either player: kept right away
+  took(s, what) { this.frame0(1 - s)?.SKATE?.duo.taken(what, DOGS[KEYS[this.slots[s].dog]].name); }   // one set of letters and one bone for both: the first one there gets it
   who(s) { return `Player ${s + 1}, ${DOGS[KEYS[this.slots[s].dog]].name}`; }
   // the best score of the two is the one that counts, whoever won. A level only counts for those who reached the finish
   async keep() { const D = this.done, s = D[1].finished && (!D[0].finished || D[1].score > D[0].score) ? 1 : 0, r = D[s]; if (!r.finished) return '';
     if (!this.journey) { const park = Object.keys(PARKS)[this.park]; if (await this.qualifies(park, r.score)) this.top = { score: r.score, best: r.best, letters: r.letters, park, dog: KEYS[this.slots[s].dog], who: this.who(s) }; return ''; }
     const by = D.every(q => q.finished && q.score === r.score) ? 'both players' : this.who(s), l = LEVELS[this.level], stars = [0, 1, 2].map(i => D.some(q => q.finished && this.stars(q)[i])), better = Progress.finish(l.id, r.score, stars, by), now = Progress.of(l.id);
     return better ? `New high score for this level: ${by}!` : `High score: ${now.best.toLocaleString()}${now.by && ` by ${now.by}`}`; }
-  stars(r) { return [r.finished && r.bails === 0, r.finished && r.score >= LEVELS[this.level].goal, r.finished && r.letters === 4]; }
+  stars(r) { return [r.finished && r.bails === 0, r.finished && r.score >= LEVELS[this.level].goal, r.finished && this.done.reduce((n, q) => n + q.letters, 0) >= 4]; }   // the letters of both together spell B-A-R-K
   saved() { this.top = null; $('duoSave').hidden = true; $('duoNew').textContent = 'High score saved!'; this.show('duoEnd'); }
   static winner(mode, [a, b]) { const v = mode === 'race' ? [a.finished ? -a.time : -1e9, b.finished ? -b.time : -1e9] : [a.score, b.score]; return Math.abs(v[0] - v[1]) < .004 ? -1 : v[0] > v[1] ? 0 : 1; }
   async end() { const id = this.round, m = MODES[this.mode][0], w = Duo.winner(m, this.done); if (w >= 0) this.wins[w]++; this.phase = 'end'; this.limit = 0; $('duoLeft').textContent = ''; this.hush(); this.sound.end(); const news = await this.keep(); setTimeout(() => { if (id !== this.round) return; this.sound.duck(true);
