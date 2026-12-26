@@ -43,6 +43,11 @@ with sync_playwright() as p:
             pg = page(667, 375, True, ALL); pg.evaluate(f"SKATE.change('scheme','{scheme}');SKATE.playLevel(0)"); pg.wait_for_timeout(300)
             for _ in range(3): q = pg.locator('#bPush').bounding_box(); pg.touchscreen.tap(q['x'] + q['width'] / 2, q['y'] + q['height'] / 2); pg.wait_for_timeout(280)
             ok(f'Push button works ({scheme})', pg.evaluate('SKATE.sk.gear') == 3 and pg.evaluate('SKATE.sk.mode') == 'ground', pg.evaluate('[SKATE.sk.gear,SKATE.sk.mode]'))
+            for size in range(3):
+                pg.evaluate("n=>SKATE.change('size',n)", size); pg.wait_for_timeout(80); pg.evaluate("document.getElementById('names').textContent='Kickflip + Kickflip + Kickflip';document.getElementById('total').textContent='12,345 × 6'")
+                r = pg.evaluate("()=>{const R=i=>document.getElementById(i).getBoundingClientRect(),p=R('bPush'),k=document.getElementById('stick').getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;return{left:p.right<innerWidth*.48,stick:Math.hypot(p.x+p.width/2-k.x,p.y+p.height/2-k.y)-p.width/2-58,ui:['bOllie','bFlip','bGrind','bGrab'].concat(document.body.classList.contains('minimal')?[]:['combo']).filter(i=>hit(p,R(i))&&R(i).width)}}")
+                ok(f'Push sits left, beside the stick, touching nothing ({scheme}, size {size})', r['left'] and (scheme == 'minimal' or r['stick'] > 0) and not r['ui'], r)
+            if scheme == 'buttons' and os.environ.get('SHOTS'): pg.evaluate("SKATE.change('size',1)"); pg.wait_for_timeout(100); pg.screenshot(path=os.path.join(os.environ['SHOTS'], 'journey_push.jpg'), type='jpeg')
     if what in ('all', 'look'):
         for w, h in ((667, 375), (844, 390), (740, 360), (1180, 820)):
             pg = page(w, h, True, ALL)
