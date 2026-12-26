@@ -10,6 +10,7 @@ with sync_playwright() as p:
     def page(w=844, h=390, touch=True, saved=None):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); pg = c.new_page(); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)[:200])); pg.on('console', lambda m: pg.errs.append(m.text[:200]) if m.type == 'error' else None)
         if saved: pg.add_init_script(f"if(!localStorage.getItem('{KEY}'))localStorage.setItem('{KEY}',{json.dumps(saved)})")
+        pg.add_init_script("if(!localStorage.getItem('bark-park-story-v1'))localStorage.setItem('bark-park-story-v1',JSON.stringify({seen:Object.fromEntries(['opening','tracks','orders','champion','ferry','wanted','doubt','showdown','climb','listen','gates','glow','ferry','factory','sail','castle','rollerpup','duke','halt','campfire','king','heaven','credits'].map(k=>[k,1]))}));addEventListener('load',()=>import('./js/story.js').then(m=>{m.STORY.testing=false}))")   # the locks as they will be, without the scenes (those are in run_story.py)
         pg.goto(url + '?q=0'); pg.wait_for_function('!!window.SKATE', timeout=20000); pg.add_script_tag(path=os.path.join(here, 'journey_bot.js')); return pg
     if what in ('all', 'levels'):
         pg = page(saved=ALL); ev = pg.evaluate

@@ -1,4 +1,4 @@
-"""Two players, one screen, with two pretend controllers. python tools/tests/run_duo.py URL [join|parks|journey|fit]
+"""Two players, one screen, with two pretend controllers. python tools/tests/run_duo.py URL [join|parks|journey|fit|story]
 The parts do not need each other, so they can run side by side (two at a time)."""
 import sys, os
 from playwright.sync_api import sync_playwright
@@ -8,9 +8,9 @@ def ok(name, good, info=''):
 PADS = '''window.PADS=[0,1].map(i=>({index:i,id:'Xbox pad '+i,connected:i<(window.N??2),mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}));navigator.getGamepads=()=>PADS.map(p=>p.connected?p:null)'''
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio'])
-    def page(w, h, n=2, touch=True):
+    def page(w, h, n=2, touch=True, scenes=False):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch); g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e)[:300])); g.on('console', lambda m: m.type == 'error' and g.errs.append(m.text[:300])); g.add_init_script(f'window.N={n};' + PADS)
-        g.add_init_script("if(parent===window&&!localStorage['bark-park-journey-v1'])localStorage['bark-park-journey-v1']='{\"at\":2,\"levels\":{\"j1\":{\"best\":900,\"stars\":[],\"done\":true},\"j2\":{\"best\":800,\"stars\":[],\"done\":true}}}'"); g.goto(url + '?q=0'); g.wait_for_function('!!window.SKATE', timeout=20000); g.wait_for_timeout(200); return g
+        g.add_init_script("if(parent===window&&!localStorage['bark-park-journey-v1'])localStorage['bark-park-journey-v1']='{\"at\":2,\"levels\":{\"j1\":{\"best\":900,\"stars\":[],\"done\":true},\"j2\":{\"best\":800,\"stars\":[],\"done\":true}}}'"); scenes or g.add_init_script("localStorage['bark-park-story-v1']=JSON.stringify({seen:Object.fromEntries(['opening','tracks','orders','champion','ferry','wanted','doubt','showdown','climb','listen','gates','glow','ferry','factory','sail','castle','rollerpup','duke','halt','campfire','king','heaven','credits'].map(k=>[k,1]))});addEventListener('load',()=>import('./js/story.js').then(m=>{m.STORY.testing=false}))"); g.goto(url + '?q=0'); g.wait_for_function('!!window.SKATE', timeout=20000); g.wait_for_timeout(200); return g
     def tap(g, i, k): g.evaluate('([i,k])=>{const q=PADS[i].buttons[k];q.pressed=true;q.value=1}', [i, k]); g.wait_for_timeout(70); g.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))"); g.evaluate('([i,k])=>{const q=PADS[i].buttons[k];q.pressed=false;q.value=0}', [i, k]); g.wait_for_timeout(70); g.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     def phase(g, w, t=30000): g.wait_for_function("w=>SKATE.two.phase===w", arg=w, timeout=t)
     H = "SKATE.two.frames[%d].contentWindow.SKATE"
@@ -48,6 +48,11 @@ with sync_playwright() as p:
         ev(TAKE % (H % 1)); g.wait_for_timeout(200); ok('player 2 takes the bone: kept', ev("SKATE.goalsOf('bowl').bone") and ev(H % 1 + '.boned')); ok('so it is gone for player 1, who hears about it', not ev(H % 0 + '.fx.bone.visible') and not ev(H % 0 + '.boned') and 'got the bone' in ev("SKATE.two.frames[0].contentDocument.getElementById('pop').textContent"))
         tap(g, 1, 9); g.click('#duoPause [data-act=duoPick]'); g.wait_for_timeout(100); tap(g, 1, 2); ok('the menu button is only for the parks', g.inner_text('#duoMode') == '2-minute battle', g.inner_text('#duoMode')); g.click('#duo [data-act=duoMenu]'); g.wait_for_timeout(150); ok('back at the menu, both halves gone', g.is_visible('#title') and ev('document.querySelectorAll("iframe").length') == 0)
         g.reload(); g.wait_for_function('!!window.SKATE', timeout=20000); ok('goals and bone kept after closing the page', ev("SKATE.goalsOf('bowl').bone&&SKATE.goalsOf('city').tiers[2]")); ok('no errors in the parks', not g.errs, g.errs[:3]); g.context.close()
+    if part in ('all', 'story'):
+        g = page(844, 390, scenes=True); ev = g.evaluate; READY = "SKATE.comic.on&&!SKATE.comic.busy&&performance.now()-SKATE.comic.t0>1200"; ev('SKATE.openMap(9)'); g.click('#mapDuo'); JOIN = lambda: [tap(g, i, 0) for i in (0, 1, 0, 1)]; JOIN(); g.wait_for_function(READY, timeout=30000); ok('the scene before level 10', ev('SKATE.comic.id') == 'champion'); g.click('#comicSkip'); phase(g, 'play', 15000)
+        for s in (0, 1): ev("s=>{const S=SKATE.two.frame0(s).SKATE;S.sk.pos.x=S.course.finish+1;S.sk.pos.y=S.course.low(S.sk.pos.x);S.sk.pos.z=0}", s)
+        g.wait_for_function(READY, timeout=15000); ok('one scene over the whole screen after level 10', ev("SKATE.comic.id==='duke'&&document.getElementById('page').getBoundingClientRect().width===innerWidth") and ev("document.elementFromPoint(innerWidth/2,innerHeight/2).id==='page'")); SH and g.screenshot(path=SH + '/duo_story.jpg', type='jpeg'); tap(g, 1, 0); g.wait_for_timeout(300); ok('player 2 can turn the pages too', ev('SKATE.comic.ni') == 1, ev('SKATE.comic.ni')); g.wait_for_function(READY); tap(g, 0, 0); g.wait_for_timeout(100); ok('and player 1', ev('SKATE.comic.ni') == 2, ev('SKATE.comic.ni')); g.click('#comicSkip'); g.wait_for_selector('#duoEnd', state='visible'); ok('then the result', True)
+        ev('SKATE.two.quit()'); ev('SKATE.openMap(13)'); g.click('#mapDuo'); JOIN(); g.wait_for_function(READY, timeout=30000); ok('the scene before level 14', ev("SKATE.comic.id") == 'halt'); g.click('#comicSkip'); phase(g, 'play', 15000); ok('then both ride', g.is_visible('#duoStage')); ok('no errors in the story', not g.errs, g.errs[:3])
     if part in ('all', 'journey'):
         g = page(844, 390); ev = g.evaluate
         # the journey together, from the map
