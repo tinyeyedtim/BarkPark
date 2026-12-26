@@ -17,7 +17,7 @@ try:
         pg.reload(); ready(); ok('the helper is running', pg.evaluate('!!navigator.serviceWorker.controller')); ok('a new version shows on the next visit', pg.evaluate('window.NEWVERSION===1')); pg.wait_for_timeout(500)
         srv.kill(); srv.wait(); pg.close(); pg = c.new_page(); pg.on('pageerror', lambda e: err.append(str(e)))
         pg.goto(f'http://localhost:{port}/'); ready(); ok('opens without internet, newest version', pg.evaluate('window.NEWVERSION===1'))
-        pg.tap('text=Skate!'); pg.wait_for_timeout(400); pg.tap('.dog[data-dog=judge]'); pg.tap('text=Free skate'); pg.wait_for_timeout(300); ok('park pictures show without internet', pg.evaluate("[...document.querySelectorAll('#grid img')].filter(i=>i.complete&&i.naturalWidth).length") == 7); pg.tap('#grid .on'); pg.wait_for_function("SKATE.state==='play'", timeout=8000); ok('plays without internet', True)
+        pg.tap('text=Skate!'); pg.wait_for_timeout(400); pg.tap('.dog[data-dog=judge]'); pg.tap('text=Free skate'); pg.wait_for_timeout(300); ok('park pictures show without internet', pg.evaluate("[...document.querySelectorAll('#grid img')].filter(i=>i.complete&&i.naturalWidth).length") == 8); pg.tap('#grid .on'); pg.wait_for_function("SKATE.state==='play'", timeout=8000); ok('plays without internet', True)
         ok('scores are kept', '777' in pg.evaluate("localStorage.getItem('jax-judge-skate-scores-v1')")); ok('other games are left alone', pg.evaluate("caches.has('other-game-v1')")); ok('no errors', not err, err); c.close()
 finally: srv.kill(); srv.wait(); shutil.rmtree(tmp, ignore_errors=True)
 sys.exit(1 if fails else 0)

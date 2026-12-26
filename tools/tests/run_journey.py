@@ -1,10 +1,10 @@
-"""Journey mode. python tools/tests/run_journey.py URL [levels|rules|look]   (levels 1 to levels 4 do a quarter each, to run side by side)"""
+"""Journey mode. python tools/tests/run_journey.py URL [levels|rules|look]   (levels 1 to levels 4 do a quarter each, to run side by side. levels =21,22 rides just those)"""
 import sys, json, os
 from playwright.sync_api import sync_playwright
 url = sys.argv[1]; what = sys.argv[2] if len(sys.argv) > 2 else 'all'; bad = 0; here = os.path.dirname(os.path.abspath(__file__))
 def ok(name, good, info=''):
     global bad; bad += not good; print(('ok   ' if good else 'FAIL ') + name + ('' if good and what != 'levels' else f'  {info}'), flush=True)
-KEY = 'bark-park-journey-v1'; ALL = json.dumps({'at': 0, 'levels': {f'j{i}': {'best': 0, 'stars': [], 'done': True} for i in range(1, 21)}})
+KEY = 'bark-park-journey-v1'; ALL = json.dumps({'at': 0, 'levels': {f'j{i}': {'best': 0, 'stars': [], 'done': True} for i in range(1, 31)}})
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio'])
     def page(w=844, h=390, touch=True, saved=None):
@@ -15,7 +15,7 @@ with sync_playwright() as p:
     if what in ('all', 'levels'):
         pg = page(saved=ALL); ev = pg.evaluate
         dogs = ev("async()=>{const {DOGS}=await import('./js/config.js');window.DG=DOGS;const l=Object.keys(DOGS).sort((a,b)=>DOGS[a].speed-DOGS[b].speed);return [l[0],l.at(-1)]}")
-        for i in (range(int(sys.argv[3]) - 1, 20, 4) if len(sys.argv) > 3 else range(20)):
+        for i in ([int(x) - 1 for x in sys.argv[3][1:].split(',')] if len(sys.argv) > 3 and sys.argv[3][0] == '=' else range(int(sys.argv[3]) - 1, 29, 4) if len(sys.argv) > 3 else range(29)):
             name = ev(f"SKATE.Progress&&(SKATE.playLevel({i}),SKATE.stage.name)"); slow, fast = [ev(f"ride({i},{{dog:DG['{d}']}})") for d in dogs]
             ok(f'{name}: slowest and fastest dog finish without a bail', slow['done'] and fast['done'] and not slow['bails'] and not fast['bails'], [slow, fast]); ok(f'{name}: at least 60 seconds', fast['t'] >= 60, fast['t'])
             hi = [ev(f"ride({i},{{dog:DG['{d}'],high:true}})") for d in dogs]; ok(f'{name}: slowest and fastest dog finish on the high roads without a bail', all(h['done'] and not h['bails'] and h['roads'][0] == h['roads'][1] >= 1 for h in hi), hi); ok(f'{name}: the low road never needs the high one', slow['roads'][0] == 0, slow['roads'])
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         ok('no errors', not pg.errs, pg.errs[:3])
     if what in ('all', 'rules'):
         pg = page(); ev = pg.evaluate; ev("SKATE.show('select')"); pg.click('#select [data-act=journey]'); ok('Journey button opens the map', ev("document.body.dataset.screen") == 'map' and ev('SKATE.park') == 'map')
-        ok('only the first place of each island is open', ev("[...document.querySelectorAll('#spots button')].map((b,i)=>b.classList.contains('locked')?0:i+1).filter(Boolean).join()") == '1,11'); pg.click('#mapIsle'); ok('the button goes to island 2', ev('SKATE.map.at') == 10 and ev('SKATE.park') == 'map2' and pg.inner_text('#mapName').startswith('11.')); pg.wait_for_timeout(150); pg.click('#mapPlay'); ok('level 11 starts', ev('SKATE.park') == 'j11'); ev('SKATE.openMap()'); ok('Quit comes back to the same island', ev('SKATE.park') == 'map2'); pg.click('#mapIsle'); ev('SKATE.playLevel(3)'); ok('a locked level does not start', ev('SKATE.state') == 'menu'); ok('cannot walk to a locked place', ev('SKATE.map.go(1)') is False)
+        ok('only the first place of each island is open', ev("[...document.querySelectorAll('#spots button')].map((b,i)=>b.classList.contains('locked')?0:i+1).filter(Boolean).join()") == '1,11'); pg.click('#mapIsle'); ok('the button goes to island 2', ev('SKATE.map.at') == 10 and ev('SKATE.park') == 'map2' and pg.inner_text('#mapName').startswith('11.')); pg.wait_for_timeout(150); pg.click('#mapPlay'); ok('level 11 starts', ev('SKATE.park') == 'j11'); ev('SKATE.openMap()'); ok('Quit comes back to the same island', ev('SKATE.park') == 'map2'); pg.click('#mapIsle'); ok('then island 3, all locked for now', ev('SKATE.park') == 'map3' and ev("document.querySelectorAll('#spots button:not([hidden]):not(.locked)').length") == 0); pg.click('#mapIsle'); ev('SKATE.playLevel(3)'); ok('a locked level does not start', ev('SKATE.state') == 'menu'); ok('cannot walk to a locked place', ev('SKATE.map.go(1)') is False)
         pg.click('#mapPlay'); ok('level 1 starts', ev('SKATE.state') == 'play' and ev('SKATE.park') == 'j1')
         run = "n=>{for(let i=0;i<n;i++)SKATE.tick(SKATE.cfg.step)}"; ev(run, 240); ok('you start standing still', ev('Math.abs(SKATE.sk.vel.x)') < .01); v = []
         hold = "([n,x,y,jump])=>{const S=SKATE;for(let i=0;i<n;i++){S.input.x=x;S.input.y=y;S.input.jump=jump;S.tick(S.cfg.step)}S.input.x=S.input.y=0}"; half = round(1 / ev('SKATE.cfg.step')); X = lambda: round(ev('SKATE.sk.vel.x'), 2)

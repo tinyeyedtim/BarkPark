@@ -1,7 +1,7 @@
 // Two players, one screen: a top and a bottom half. Each half is this same game in its own frame, played with its own controller.
 // This file runs in the page around them: joining, picking, countdown, pause, sound, who won, and saving: the best score of the two, and what either of them found, count like a game alone.
 // From the menu it is for the parks (battle and free skate). From the Journey map it plays the whole journey, level after level.
-import { DOGS } from './config.js';
+import { CFG, DOGS } from './config.js';
 import { PARKS } from './park.js';
 import { LEVELS } from './levels.js';
 import { Goals } from './scores.js';
@@ -32,6 +32,7 @@ export class Duo {
   get modes() { return this.trip ? [3, 2] : [0, 1]; }   // which of MODES are on offer
   get levels() { return LEVELS.map((l, i) => i).filter(i => Progress.open(i)); }
   get journey() { return this.mode > 1; }
+  get kind() { return this.journey && LEVELS[this.level].park ? 'level' : MODES[this.mode][0]; }   // the golden halfpipe has no finish line, so there the best score wins
   get following() { const n = this.level + 1; return this.trip && LEVELS[n] && Progress.open(n) ? n : -1; }
   setup(now) { for (const p of this.look(now)) { let s = this.slots.findIndex(q => q.pad === p.i);
       if (s < 0) { if (p.any) { s = this.slots.findIndex(q => !this.has(q)); if (s >= 0) { this.slots[s].pad = p.i; this.slots[s].ready = false; this.sound.ui(); this.draw(); } } continue; }
@@ -68,7 +69,7 @@ export class Duo {
   pause() { if (this.phase !== 'play') return; this.phase = 'pause'; for (const s of [0, 1]) this.frame0(s).SKATE.duo.pause(); this.hush(); this.sound.duck(true); this.say(''); this.lost(); this.show('duoPause'); }
   resume() { if (this.phase !== 'pause' || this.lost()) return; this.phase = 'play'; this.sound.duck(false); this.show('duoPlay'); for (const s of [0, 1]) this.frame0(s).SKATE.duo.resume(); }
   toggle(auto) { this.phase === 'play' ? this.pause() : !auto && this.resume(); }
-  over(s, r) { if (this.phase !== 'play' || this.done[s]) return; this.done[s] = r; this.noise[s] = [0, 'none']; if (this.done.every(Boolean)) return this.end(); if (MODES[this.mode][0] === 'race') this.limit = RACE_LEFT; }
+  over(s, r) { if (this.phase !== 'play' || this.done[s]) return; this.done[s] = r; this.noise[s] = [0, 'none']; if (this.done.every(Boolean)) return this.end(); if (this.kind === 'race') this.limit = RACE_LEFT; }
   win(id, what) { return Goals.win(id, what); }   // a goal or a golden bone, by either player: kept right away
   took(s, what) { this.frame0(1 - s)?.SKATE?.duo.taken(what, DOGS[KEYS[this.slots[s].dog]].name); }   // one set of letters and one bone for both: the first one there gets it
   who(s) { return `Player ${s + 1}, ${DOGS[KEYS[this.slots[s].dog]].name}`; }
@@ -80,7 +81,7 @@ export class Duo {
   stars(r) { return [r.finished && r.bails === 0, r.finished && r.score >= LEVELS[this.level].goal, r.finished && this.done.reduce((n, q) => n + q.letters, 0) >= 4]; }   // the letters of both together spell B-A-R-K
   saved() { this.top = null; $('duoSave').hidden = true; $('duoNew').textContent = 'High score saved!'; this.show('duoEnd'); }
   static winner(mode, [a, b]) { const v = mode === 'race' ? [a.finished ? -a.time : -1e9, b.finished ? -b.time : -1e9] : [a.score, b.score]; return Math.abs(v[0] - v[1]) < .004 ? -1 : v[0] > v[1] ? 0 : 1; }
-  async end() { const id = this.round, m = MODES[this.mode][0], w = Duo.winner(m, this.done); if (w >= 0) this.wins[w]++; this.phase = 'end'; this.limit = 0; $('duoLeft').textContent = ''; this.hush(); this.sound.end(); const news = await this.keep(); setTimeout(async () => { if (id !== this.round) return; if (this.journey && this.done.some(q => q.finished)) { await this.scene('after', this.level, { win: this.done.some(q => q.finished && q.score >= LEVELS[this.level].goal) }); if (id !== this.round) return; } this.sound.duck(true);
+  async end() { const id = this.round, m = this.kind, w = Duo.winner(m, this.done); if (w >= 0) this.wins[w]++; this.phase = 'end'; this.limit = 0; $('duoLeft').textContent = ''; this.hush(); this.sound.end(); const news = await this.keep(); setTimeout(async () => { if (id !== this.round) return; if (this.journey && this.done.some(q => q.finished)) { await this.scene('after', this.level, { win: this.done.some(q => q.finished && q.score >= LEVELS[this.level].goal), tier: CFG.goals.filter(([n]) => this.done.some(q => q.score >= n)).length }); if (id !== this.round) return; } this.sound.duck(true);
       $('duoWho').textContent = w < 0 ? 'It\'s a tie!' : `Player ${w + 1} wins!`; $('duoTable').innerHTML = this.done.map((r, s) => { const d = DOGS[KEYS[this.slots[s].dog]], time = !r.finished ? 'Did not finish' : `${Math.floor(r.time / 60)}:${(r.time % 60).toFixed(1).padStart(4, '0')}`; return `<div class="${w === s ? 'on' : ''}"><em>Player ${s + 1}, ${d.name}</em><b>${m === 'race' ? time : r.score.toLocaleString()}</b><small>${m === 'race' ? r.score.toLocaleString() + ' points' : 'Best combo ' + r.best.toLocaleString()}</small><small class="got stars">${this.journey ? this.stars(r).map(v => `<i class="${v ? 'on' : ''}">★</i>`).join('') + ' ' : ''}<span>${r.letters} of 4 letters${r.boned ? ' ' + this.bone : ''}</span></small></div>`; }).join(''); $('duoWins').textContent = `Wins: ${this.wins[0]} - ${this.wins[1]}`; $('duoNew').textContent = this.top ? `${this.top.who}: that is a high score!` : this.trip && this.level === LEVELS.length - 1 ? news + ' You skated the whole journey. Good dogs!' : news; $('duoSave').hidden = !this.top; $('duoNext').hidden = this.following < 0; $('duoPark').hidden = this.trip; $('duoDogs').textContent = this.trip ? 'Change dogs or map' : 'Change dogs or mode'; this.show('duoEnd'); }, 1100); }
   clear() { for (const f of this.frames) f.remove(); this.frames = []; this.hi = this.wait = null; $('duoStage').hidden = true; }
   quit() { const trip = this.trip; this.phase = ''; this.round++; this.hush(); this.sound.duck(false); this.clear(); trip ? this.toMap(this.level) : this.show('title'); }
