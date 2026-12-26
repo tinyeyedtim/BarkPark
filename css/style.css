@@ -81,7 +81,18 @@ button:disabled{opacity:.45}
 #spots span{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);white-space:nowrap;font-size:17px;line-height:1;-webkit-text-stroke:.22em var(--ink);paint-order:stroke fill}#spots span i,.stars i{font-style:normal;color:#8d87a3}#spots span i.on,.stars .on i{color:var(--yel)}
 #mapIsle{pointer-events:auto;font-size:clamp(13px,2.9vh,19px);min-height:40px;padding:.4em .9em}#map .top{display:flex;gap:18px;align-items:center;z-index:1;pointer-events:none}#map .tag{-webkit-text-stroke:.2em var(--ink)}#mapTotal{font-weight:400;color:var(--yel);font-size:clamp(20px,4.6vh,32px);paint-order:stroke fill;-webkit-text-stroke:.24em var(--ink)}
 #map .foot{display:flex;gap:12px;align-items:center;justify-content:center;z-index:1;max-width:100%}#map .card{padding:.4em 1em;gap:2px;align-items:center;min-width:min(330px,44vw);box-shadow:5px 6px 0 var(--ink)}#map .card b{font-weight:400;font-size:clamp(18px,4.4vh,28px);line-height:1.1}#map .card small{font:clamp(16px,3.4vh,23px)/1.15 Sedgwick;text-align:center}
-.stars{display:flex;gap:4px 14px;justify-content:center;flex-wrap:wrap;font-size:clamp(11px,2.4vh,15px);color:#8d87a3}.stars .on{color:#b3570b}#mapStars span{white-space:nowrap}#doneStars{gap:22px;font-size:clamp(13px,3vh,18px)}#doneStars span{text-align:center}#doneStars i{display:block;font-size:2.6em;line-height:1;-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
+.stars{display:flex;gap:4px 14px;justify-content:center;flex-wrap:wrap;font-size:clamp(11px,2.4vh,15px);color:#8d87a3}.stars .on{color:#b3570b}#mapStars span{white-space:nowrap}
+.goals{display:flex;gap:2px 14px;justify-content:center;flex-wrap:wrap;font-size:clamp(11px,2.5vh,16px);color:#8d87a3}
+.goals span{white-space:nowrap}
+.goals i{font-style:normal;font-family:sans-serif;font-weight:900}
+.goals .on{color:#1d8f3a}
+.goals span:last-child.on{color:#b3570b}
+.bone{width:1.9em;height:1em;vertical-align:-.1em;fill:#b9b3c9;stroke:var(--ink);stroke-width:1.6}
+.on>.bone{fill:#ffc21a}
+#mapGoals{font-size:clamp(11px,2.4vh,15px);line-height:1.1}
+#tips .goals{color:var(--cream);font-size:clamp(14px,2.9vh,20px)}
+#tips .goals .on{color:#8dff7a}
+.parks small{display:block;font-size:.72em;line-height:1.25;opacity:.85}#doneStars{gap:22px;font-size:clamp(13px,3vh,18px)}#doneStars span{text-align:center}#doneStars i{display:block;font-size:2.6em;line-height:1;-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill}
 #done{background:#1d183066}#doneScore{font-size:clamp(38px,11vh,84px);line-height:1;text-align:center;color:var(--pink)}#doneBest.beat{color:#1d8f3a}
 @media (max-height:430px){#select .tag,#breeds .tag{font-size:23px;line-height:1.05}.parks button{min-height:36px;padding:.3em .8em}.screen{gap:7px}.card{padding:10px 18px;gap:7px}.dog,#breed{padding:.4em .8em}button{min-height:44px;padding:.4em .9em}#tips{top:calc(58px + var(--t))}}
 @media (prefers-reduced-motion:reduce){#clock.low,#pop.go,#combo.lost #total{animation-duration:.01s}#pop.go{animation:none;opacity:1}}

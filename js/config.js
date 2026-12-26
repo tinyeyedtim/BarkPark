@@ -24,7 +24,8 @@ export const CFG = {
   score: { spin180: 100, vertAir: 150, grab: 60, grabPerSec: 260, grindStart: 100, grindPerSec: 320, manualStart: 50, manualPerSec: 190, flat: 150, flatBoost: 1.5, nollie: 60, revert: 100, lipStart: 200, lipPerSec: 380, wallStart: 150, wallPerSec: 350, walljump: 200, wallplant: 200, high: 400, switchBonus: 1.2,
            meterTrick: .04, meterBank: [.45, 7000],   // Zoomies meter: how much each trick adds, and the most a banked combo adds (reached at this many points)
           
-           repeat: [1, .75, .5, .35, .25], comboGrace: .42, letter: 750, allLetters: 7500 },
+           repeat: [1, .75, .5, .35, .25], comboGrace: .42, letter: 750, bone: 5000, allLetters: 7500 },
+  goals: [[50000, 'High Score'], [100000, 'Crazy Score'], [150000, 'Sick Score']],   // for every Journey level and every 2-minute run
   run: { seconds: 120 },
   ranks: [[90000, 'Best in Show'], [25000, 'Very Good Boy'], [0, 'Good Boy']],
 

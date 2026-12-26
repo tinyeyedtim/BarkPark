@@ -1,6 +1,6 @@
 // The skateparks: one list of pieces gives both the riding surface (height at any x,z) and the drawn shapes.
 import * as T from '../lib/three.min.js';
-export let X = 33, Z = 24, LETTERS = [], SPAWN = {}, MENU = {}, parkId = '';   // half size of the park, letter spots, start, where the dogs wait in the menus
+export let X = 33, Z = 24, LETTERS = [], BONE = null, SPAWN = {}, MENU = {}, parkId = '';   // half size of the park, letter spots, start, where the dogs wait in the menus
 let rim = 7, LOOK = {};
 let PACE = null, lay = null;    // PACE: faster spots. lay: the slope that new pieces are built on
 export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: 'Halfpipe', plaza: 'Hydrant Plaza', flow: 'Zoomie Run', yard: 'The Bone Yard', mega: 'Mega Woof' };
@@ -298,12 +298,14 @@ function mega() { // a wooden mega park: drop in from a tower, clear the big gap
 }
 const BUILD = { city, bowl: bigBowl, pipe: halfPipe, plaza, flow, yard, mega };
 // Journey courses and the world map are parks too. They live in levels.js and scenery.js and sign up here.
+// The golden bone of each park: high over a ramp, where only a big, well timed air gets it with any dog
+const BONES = { city: [12, 9, -22.8], bowl: [-9.6, 6, -13.2], pipe: [-9.4, 9.7, -4.8], plaza: [-34.6, 10.1, -10.8], flow: [-37, 13.6, 1.2], yard: [37, 9.2, 15.6], mega: [41, 11, -2.4] };
 export const addPark = (id, fn) => { BUILD[id] = fn; };
-export function setPark(o) { X = o.X; Z = o.Z; rim = o.rim ?? 9; LOOK = { back: 0, front: 0, side: 0, base: 0, lot: -4, ...o.look }; LETTERS = o.letters || LETTERS; SPAWN = o.spawn; MENU = o.menu || { x: SPAWN.x, z: 0 }; }
+export function setPark(o) { X = o.X; Z = o.Z; rim = o.rim ?? 9; LOOK = { back: 0, front: 0, side: 0, base: 0, lot: -4, ...o.look }; LETTERS = o.letters || LETTERS; BONE = o.bone || null; SPAWN = o.spawn; MENU = o.menu || { x: SPAWN.x, z: 0 }; }
 let INDEX = null; const CUT = 8;   // a long course is cut into short stretches, so finding the ground only looks at the pieces close by
 function indexCourse() { INDEX = Array.from({ length: Math.ceil(2 * X / CUT) + 1 }, () => []); for (const f of features) { const a = f.x0 ?? f.ox, b = f.x1 ?? f.ox + f.pr.W; for (let i = Math.max(0, Math.floor((a + X) / CUT)); i <= Math.min(INDEX.length - 1, Math.floor((b + X) / CUT)); i++) INDEX[i].push(f); } }
 export { Extrude, rail, features, line, flat, arcUp, bend };
-export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
+export function loadPark(id) { parkId = BUILD[id] ? id : 'city'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = null; BONE = BONES[parkId] || null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
 /* ---------- height lookup: o = { h, gx, gz, nx, ny, nz, kind } ---------- */
 export function ground(x, z, o, feet) {   // feet: how high the rider is. Only then do decks count, and only the ones below the feet
