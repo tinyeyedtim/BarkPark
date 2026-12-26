@@ -33,7 +33,8 @@ export const CFG = {
   side: { gears: [0, .42, .72, 1], top: 11, dogs: .35, accel: 13, stop: 5, brake: 16, drag: .7, max: 15.5, climb: .6, pushGap: .2, pushTime: .42, bailTime: 1, minGrind: 3,
           cam: { fov: 40, dist: 11.4, height: 3, look: 1.25, back: 1.1, lead: [1.6, 3.4] } },
 
-  camera: { fov: 64, dist: 4.5, height: 2.05, look: .9, follow: 3.6, airFollow: 1.5,
+  camera: { duo: [40, 1.35],   // two players, half the height each: how wide the view is, and how far back
+            fov: 64, dist: 4.5, height: 2.05, look: .9, follow: 3.6, airFollow: 1.5,
             zooms: [['far', 1], ['close', 1.2], ['closer', 1.4], ['closest', 1.65]], zoomPhone: 3, zoomComputer: 0 },   // how much bigger the dog looks, and which one each device starts on
   quality: { goodMs: 18.5, checkEvery: 1.6, levels: [ { ratio: 2, outline: true }, { ratio: 1.5, outline: true }, { ratio: 1.15, outline: true }, { ratio: .85, outline: false }, { ratio: .65, outline: false } ] }
 };

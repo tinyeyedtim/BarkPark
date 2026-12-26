@@ -57,13 +57,14 @@ for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventLi
 document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('.scroll')) e.preventDefault(); }, { passive: false });
 
 /* ---- controller ---- */
+const isPS = id => /054c|dualsh|dualse|playstation|wireless controller/i.test(id); export const usePad = f => { input.pad = f; setDevice(isPS(f()?.id || '') ? 'ps' : 'xbox'); };   // two players: this half only listens to its own controller
 let last = [], flicked = false, navT = 0, navD = ''; const pad = { x: 0, y: 0, jump: false, grab: false, hold: false, fast: 0, look: 0, nollie: false }, calm = () => { pad.x = pad.y = pad.fast = pad.look = 0; pad.dx = pad.dy = false; pad.jump = pad.grab = pad.hold = pad.nollie = false; };
-addEventListener('gamepaddisconnected', () => { if (input.device !== 'xbox' && input.device !== 'ps') return; calm(); last = []; setDevice(coarse ? 'touch' : 'kb'); input.onPause(true); });
+addEventListener('gamepaddisconnected', () => { if (input.pad || input.device !== 'xbox' && input.device !== 'ps') return; calm(); last = []; setDevice(coarse ? 'touch' : 'kb'); input.onPause(true); });
 function pollPad(now) {
-  const list = navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected) : [], g = list.find(g => g.buttons.some(b => b.pressed)) || list[0]; if (!g) { calm(); last = []; return; }
+  const list = input.pad ? [input.pad()].filter(Boolean) : navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected) : [], g = list.find(g => g.buttons.some(b => b.pressed)) || list[0]; if (!g) { calm(); last = []; return; }
   const B = i => !!g.buttons[i]?.pressed || (i === 6 || i === 7) && g.buttons[i]?.value > .3, hit = i => B(i) && !last[i], D = CFG.pad.dead, dz = v => Math.abs(v) < D ? 0 : (v - Math.sign(v) * D) / (1 - D); let x = dz(g.axes[0] || 0), y = -dz(g.axes[1] || 0); if (B(14)) x = -1; if (B(15)) x = 1; if (B(12)) y = 1; if (B(13)) y = -1; pad.dx = B(14) || B(15); pad.dy = B(12) || B(13);
-  const rx = g.axes[2] || 0, ry = -(g.axes[3] || 0), rl = Math.hypot(rx, ry); if (x || y || rl > .5 || g.buttons.some(b => b.pressed)) { setDevice(/054c|dualsh|dualse|playstation|wireless controller/i.test(g.id) ? 'ps' : 'xbox'); if (g.buttons.some((b, i) => b.pressed && !last[i])) input.onAny(); }
-  if (hit(9)) input.onPause();
+  const rx = g.axes[2] || 0, ry = -(g.axes[3] || 0), rl = Math.hypot(rx, ry); if (x || y || rl > .5 || g.buttons.some(b => b.pressed)) { setDevice(isPS(g.id) ? 'ps' : 'xbox'); if (g.buttons.some((b, i) => b.pressed && !last[i])) input.onAny(); }
+  if (hit(9)) input.onPause(false, true);
   if (input.menu) { const d = dirOf(x, y); if (d !== 'none') { if (d !== navD || now - navT > 260) { navD = d; navT = now; input.onNav(d); } } else navD = ''; if (hit(0)) input.onNav('ok'); if (hit(1)) input.onNav('back'); calm(); }
   else { pad.x = x; pad.y = y; track(x, y, now); const way = dir8(x, y); if (hit(2)) push('flip', way); if (hit(1)) push('grab', way); if (hit(3)) push('grind', way); if (hit(7) && !input.side) push('switch'); pad.hold = B(3); const js = input.side; pad.fast = (B(5) || js && B(7) ? 1 : 0) - (B(4) || js && B(6) ? 1 : 0); /* Journey: the triggers spin, like the bumpers */ pad.look = input.air() ? 0 : rx;
     if (js) pad.nollie = false; else if (hit(6)) { if (input.air()) push('over'); else pad.nollie = true; } else if (!B(6) && pad.nollie) { pad.nollie = false; push('nollie'); } if (last[0] && !B(0) && pad.jump) push('ollie'); pad.jump = B(0) && (pad.jump || !last[0]); if (rl > .7 && !flicked) { flicked = true; const d = dirOf(rx, ry); if (d !== 'up' && input.air()) push('flip', d); } if (rl < .35) flicked = false; pad.grab = B(1) || (rl > .7 && dirOf(rx, ry) === 'up'); }
@@ -83,4 +84,4 @@ export function pollInput(now) {
   track(input.x, T.stick ? T.ry : input.y, now); senseManual(input.y, now);
 }
 export const resetInput = drop;
-export function rumble(power, ms) { if (input.device === 'touch') navigator.vibrate?.(ms); else if (input.device !== 'kb') for (const g of navigator.getGamepads?.() || []) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, weakMagnitude: power, strongMagnitude: power * .5 })?.catch?.(() => {}); }
+export function rumble(power, ms) { if (input.device === 'touch') navigator.vibrate?.(ms); else if (input.device !== 'kb') for (const g of input.pad ? [input.pad()] : navigator.getGamepads?.() || []) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, weakMagnitude: power, strongMagnitude: power * .5 })?.catch?.(() => {}); }

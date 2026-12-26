@@ -21,6 +21,9 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 - **The Bone Yard**: a big open concrete park with a fun box in the middle, ledges, rails and a wedge gap down the sides, and quarter pipes at both ends
 - **Mega Woof**: a wooden mega park. Drop in from the tower, clear the gap (or take the bridge), hit the next jump and fly off the tall wall
 
+## Two players
+With two controllers connected, the menu gets a **2 Players** button: a top and a bottom half, for the 2-minute battle, free skate, Journey race and Journey battle. Each half is this same page in its own frame (`?duo=0` and `?duo=1`), playing with its own controller. `js/duo.js` is the page around them: joining, pause, sound and who won. A half never saves anything. Test: `python tools/tests/run_duo.py URL`.
+
 ## Goals
 Every park and every Journey level has three score goals (High Score 50,000, Crazy Score 100,000, Sick Score 150,000: in 2-minute runs and Journey) and one golden bone, high up where only a big, well timed jump gets it (5,000 points). They are ticked off for good, in `bark-park-goals-v1`. Bone spots: `BONES` in `js/park.js`, `lG` in `js/levels.js`. Test: `python tools/tests/run_goals.py URL`.
 

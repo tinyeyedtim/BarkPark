@@ -96,3 +96,16 @@ button:disabled{opacity:.45}
 #done{background:#1d183066}#doneScore{font-size:clamp(38px,11vh,84px);line-height:1;text-align:center;color:var(--pink)}#doneBest.beat{color:#1d8f3a}
 @media (max-height:430px){#select .tag,#breeds .tag{font-size:23px;line-height:1.05}.parks button{min-height:36px;padding:.3em .8em}.screen{gap:7px}.card{padding:10px 18px;gap:7px}.dog,#breed{padding:.4em .8em}button{min-height:44px;padding:.4em .9em}#tips{top:calc(58px + var(--t))}}
 @media (prefers-reduced-motion:reduce){#clock.low,#pop.go,#combo.lost #total{animation-duration:.01s}#pop.go{animation:none;opacity:1}}
+
+/* two players */
+#duoStage{position:absolute;inset:0;background:var(--ink);display:flex;flex-direction:column;gap:4px}#duoStage iframe{flex:1 1 0;min-height:0;width:100%;border:0;display:block}
+.pair{display:flex;gap:clamp(8px,1.6vw,18px);justify-content:center;align-items:stretch;width:min(940px,96%)}
+.pair em{font:clamp(15px,3.2vh,21px)/1.1 Sedgwick;display:block}.pair b{display:block;font-weight:400;font-size:clamp(17px,4.6vh,28px);line-height:1.15}.pair small{display:block;font:clamp(15px,3.2vh,21px)/1.15 Sedgwick;margin:.15em 0 .4em}
+.who,.what{flex:1 1 0;min-width:0;background:var(--cream);color:var(--ink);border:4px solid var(--ink);border-radius:16px 11px 18px 9px/11px 17px 10px 16px;box-shadow:4px 5px 0 var(--ink);padding:.6em .8em;font-size:clamp(14px,3.2vh,20px)}.who.on{background:var(--yel)}.who p{font-size:1em;margin-top:.4em}#duo0 em{color:#0b78d0}#duo1 em{color:#c42a70}
+.what{text-align:center;background:var(--teal);display:flex;flex-direction:column;justify-content:center}
+#duoHint{font:clamp(16px,3.6vh,24px)/1.2 Sedgwick;-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill}
+#duoPlay.dark{background:var(--ink)}#duoPlay.dark #duoStop{display:none}#duoSay,#duoLeft{font:clamp(60px,20vh,170px)/1 Sedgwick;color:var(--yel);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;pointer-events:none}#duoPlay.dark #duoSay{font-size:clamp(30px,8vh,60px)}#duoLeft{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:clamp(34px,10vh,80px)}
+#duoStop{position:absolute;right:calc(8px + var(--r));top:50%;transform:translateY(-50%);width:44px;height:40px;min-height:0;padding:0;display:flex;gap:6px;align-items:center;justify-content:center;opacity:.8}#duoStop i{width:7px;height:16px;background:var(--ink);border-radius:2px}
+#duoTable>div{flex:1 1 0;text-align:center;border:4px solid var(--ink);border-radius:14px;padding:.4em}#duoTable>.on{background:var(--yel)}
+.duo #pauseBtn,.duo #tips,.duo #best,.duo #touch,.duo #load,.duo #rotate{display:none!important}
+.duo #score{top:8px;font-size:clamp(20px,9vh,40px)}.duo #who{font-size:clamp(14px,6vh,24px)}.duo #clock{top:6px;font-size:clamp(20px,10vh,44px)}.duo #bark{right:calc(18px + var(--r));top:8px;font-size:clamp(17px,8vh,32px)}.duo #pop{font-size:clamp(28px,17vh,76px);top:22%}.duo #combo{bottom:4%}.duo #names{font-size:clamp(14px,6.4vh,24px)}.duo #total{font-size:clamp(19px,9vh,38px)}.duo #balance.v{height:44vh}.duo.side #road{top:12px}

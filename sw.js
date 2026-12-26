@@ -14,6 +14,7 @@ const FILES = [
   'js/combo.js',
   'js/config.js',
   'js/dog.js',
+  'js/duo.js',
   'js/fx.js',
   'js/input.js',
   'js/journey.js',
