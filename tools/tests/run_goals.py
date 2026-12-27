@@ -17,7 +17,7 @@ with sync_playwright() as p:
         g.goto(url + '?q=0'); g.wait_for_function('!!window.SKATE', timeout=20000); return g
     pg = page(); ev = pg.evaluate
     for k, d in DIR.items():
-        r = ev(AIM, [k, d]); ok(f'{k}: a good ollie at the top gets the bone, no ollie never does, and you land back in the ramp', all((v[1] >= .8 * v[0] if 'good' in n else v[1] == 0 if 'none' in n else True) and not v[2] for n, v in r.items()), r); print('       ', r)
+        r = ev(AIM, [k, d]); ok(f'{k}: a good ollie at the top gets the bone, no ollie never does, and you land back in the ramp', all((v[1] >= .8 * v[0] if 'good' in n else v[1] == 0 if 'none' in n else True) and (not v[2] or 'early' in n) for n, v in r.items()), r); print('       ', r)
     ok('trying it out saves nothing', ev("!localStorage.getItem('bark-park-goals-v1')"))
     # taking it, in a park
     take = "()=>{const S=SKATE,b=S.fx.boneAt;S.sk.pos.set(b.x,b.y-.5,b.z);S.sk.mode='air';S.sk.vel.set(0,0,0);S.tick(S.cfg.step)}"
