@@ -26,7 +26,7 @@ export const CFG = {
           
            repeat: [1, .75, .5, .35, .25], comboGrace: .42, letter: 750, bone: 5000, allLetters: 7500 },
   goals: [[50000, 'High Score'], [100000, 'Crazy Score'], [150000, 'Sick Score']],   // for every Journey level and every 2-minute run
-  run: { seconds: 120 },
+  run: { seconds: 120 }, word: 30, goalPoints: { gap: 2000, spot: 2000, word: 5000, find: 5000 },   // word: seconds for a Word Rush. goalPoints: what those goals add to your score
   ranks: [[90000, 'Best in Show'], [25000, 'Very Good Boy'], [0, 'Good Boy']],
 
   // Journey: side-on courses. Holding ollie builds speed: from = the part of top you start with, build = seconds of holding to reach top. dogs: how much a dog's own speed counts here. climb: never slower than this part of your speed uphill

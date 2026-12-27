@@ -3,9 +3,15 @@ import { CFG } from './config.js';
 import * as T from '../lib/three.min.js';
 export let X = 33, Z = 24, LETTERS = [], BONE = null, SPAWN = {}, MENU = {}, parkId = '';   // half size of the park, letter spots, start, where the dogs wait in the menus
 let rim = 7, LOOK = {};
+// Only for a park that is not a plain rectangle. AREA: the rectangles you can be in, [x0, x1, z0, z1]. DROP: the mega ramp, see goldPipe
+export let AREA = null, DROP = null; const spot2 = { x: 0, z: 0 };
+export const within = (x, z, m = 0) => { if (!AREA) return x >= -X + m && x <= X - m && z >= -Z + m && z <= Z - m; for (const r of AREA) if (x >= r[0] + m && x <= r[1] - m && z >= r[2] + m && z <= r[3] - m) return true; return false; };
+export function nearest(x, z, m = 0, o = spot2) { if (within(x, z, m)) { o.x = x; o.z = z; return o; } let bd = 1e9; for (const r of AREA || [[-X, X, -Z, Z]]) { const a = Math.max(r[0] + m, Math.min(r[1] - m, x)), b = Math.max(r[2] + m, Math.min(r[3] - m, z)), d = Math.hypot(a - x, b - z); if (d < bd) { bd = d; o.x = a; o.z = b; } } return o; }   // the closest place inside the park
 let PACE = null, lay = null;    // PACE: faster spots. lay: the slope that new pieces are built on
 export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: 'Halfpipe', plaza: 'Hydrant Plaza', flow: 'Zoomie Run', yard: 'The Bone Yard', mega: 'Mega Woof', gold: 'Golden Halfpipe' };
 export const pace = (x, z) => PACE ? PACE(x, z) : 1;
+// two solid colours for the painted lines, one pair for each park that has them: warm, cool, cool
+export const LINES = { city: ['#f0702a', '#a83a2c'], bowl: ['#24457e', '#22b3a6'], plaza: ['#1f4f94', '#6fc0e8'] };
 export const C = { floor: '#efc2a4', cream: '#f6ead2', slate: '#7f9db4', slate2: '#5d7a99', wood: '#d9a877', wood2: '#c98f63', peach: '#f59a73', plum: '#7b5f7d', orange: '#ff8a2b', pink: '#ff4f9a', teal: '#27c4b6', yellow: '#ffd23e', brick: '#b8553f', ink: '#1d1830', white: '#fff6e6', steel: '#8fa3b5', leaf: '#e59a35' };
 
 /* ---------- profile parts ---------- */
@@ -14,6 +20,7 @@ const arcUp = (y0, h, steep, o = {}) => { const r = h / steep, m = Math.acos(1 -
     pt: a => { const p = a * m; return [r * Math.sin(p), y0 + r * (1 - Math.cos(p)), -Math.sin(p), Math.cos(p)]; }, color: C.wood, kind: 1, ...o }; };
 const arcDown = (y0, h, steep, o = {}) => { const q = arcUp(y0, h, steep); return { ...q, y1: y0, f: u => q.f(q.W - u), d: u => -q.d(q.W - u), pt: a => { const p = q.pt(1 - a); return [q.W - p[0], p[1], -p[2], p[3]]; }, ...o }; };
 const line = (y0, y1, W, o = {}) => { const k = (y1 - y0) / W, L = Math.hypot(1, k); return { W, len: W * L, n: 1, y1, f: u => y0 + k * u, d: () => k, pt: a => [a * W, y0 + k * a * W, -k / L, 1 / L], color: C.slate, kind: 0, ...o }; };
+const curve = (y0, k0, k1, W, o = {}) => { const f = u => y0 + k0 * u + (k1 - k0) * u * u / (2 * W), d = u => k0 + (k1 - k0) * u / W; let len = 0; for (let i = 0; i < 20; i++) len += Math.hypot(W / 20, f(W * (i + 1) / 20) - f(W * i / 20)); return { W, len, n: 14, y1: f(W), f, d, pt: a => { const k = d(a * W), l = Math.hypot(1, k); return [a * W, f(a * W), -k / l, 1 / l]; }, color: C.wood, kind: 0, ...o }; };   // the slope changes evenly from k0 to k1
 const flat = (y, W, o = {}) => line(y, y, W, { color: C.cream, ...o });
 const profile = segs => { let u = 0; for (const s of segs) { s.u0 = u; u += s.W; } return { segs, W: u, at(v) { for (const s of segs) if (v <= s.u0 + s.W + 1e-9) return s; return segs[segs.length - 1]; } }; };
 
@@ -138,16 +145,17 @@ const STEEP = .85, TURN = Math.acos(1 - STEEP), SW = Math.sin(TURN);
 class Pipe {               // cx: distance from the middle to the coping. lo, hi: wall heights. mid: half length of the tall part. run: length of the slopes up to it
   constructor(o) { Object.assign(this, o); features.push(this); }
   tall(z) { return 1 - ss(Math.abs(z), this.mid, this.mid + this.run); }
-  H(z) { return this.lo + (this.hi - this.lo) * this.tall(z); }
+  H(z, s = -1) { const h = this.lo + (this.hi - this.lo) * this.tall(z); return this.wall ? this.wall(z, s, h) : h; }   // s: -1 left wall, 1 right wall. wall: other heights further on
   y(a, H) { const r = H / STEEP, u = a - this.cx + r * SW; return u <= 0 ? 0 : a >= this.cx ? H : r - Math.sqrt(Math.max(1e-6, r * r - u * u)); }
-  h(x, z, o) { const a = Math.abs(x), H = this.H(z), y = this.y(a, H); if (y <= o.h && a > this.cx - H) return false; o.h = y; o.kind = a < this.cx ? 1 : 0; const r = H / STEEP, u = a - this.cx + r * SW, e = .01; o.gx = u > 0 && a < this.cx ? Math.sign(x) * u / Math.sqrt(Math.max(1e-6, r * r - u * u)) : 0; o.gz = y > 0 ? (this.y(a, this.H(z + e)) - this.y(a, this.H(z - e))) / (2 * e) : 0; return true; }
-  len(z) { return this.H(z) / STEEP * TURN; }
-  spot(s, a, z, off = 0) { const H = this.H(z), r = H / STEEP, t = a * TURN, n = [-s * Math.sin(t), Math.cos(t), 0]; return { p: [s * (this.cx - r * SW + r * Math.sin(t)) + n[0] * off, r * (1 - Math.cos(t)) + n[1] * off, z], n }; }
-  lip(s) { const pts = []; for (let z = -Z; z <= Z + .01; z += Z / 30) pts.push([s * this.cx, this.H(z), z]); return rail('coping', pts); }
-  mesh(G) { const N = 72, zz = b => -Z + b * 2 * Z; for (const s of [-1, 1]) {
-      G.grid(14, N, (a, b) => { const z = zz(b), q = this.spot(s, a, z), L = this.len(z); return { ...q, e: [a * L, (1 - a) * L, b * 2 * Z, (1 - b) * 2 * Z], u: z, v: a * L }; }, this.col || C.wood, this.col ? 0 : 1);
-      G.grid(1, N, (a, b) => { const z = zz(b), w = X - this.cx; return { p: [s * (this.cx + a * w), this.H(z), z], n: [0, 1, 0], e: [a * w, (1 - a) * w, 9, 9], u: z, v: a * w }; }, this.top || C.cream, 0); }
-    G.grid(1, N, (a, b) => { const z = zz(b), w = this.cx - this.H(z) / STEEP * SW; return { p: [(a * 2 - 1) * w, 0, z], n: [0, 1, 0], e: [9, 9, 9, 9], u: z, v: (a * 2 - 1) * w }; }, this.col || C.wood, this.col ? 0 : 1); }
+  h(x, z, o) { const a = Math.abs(x), s = x < 0 ? -1 : 1, H = this.H(z, s), y = this.y(a, H); if (y <= o.h && a > this.cx - H) return false; o.h = y; o.kind = a < this.cx ? 1 : 0; const r = H / STEEP, u = a - this.cx + r * SW, e = .01; o.gx = u > 0 && a < this.cx && H > .05 ? Math.sign(x) * u / Math.sqrt(Math.max(1e-6, r * r - u * u)) : 0; o.gz = y > 0 ? (this.y(a, this.H(z + e, s)) - this.y(a, this.H(z - e, s))) / (2 * e) : 0; return true; }
+  len(z, s) { return this.H(z, s) / STEEP * TURN; }
+  get z1() { return this.end || Z; }
+  spot(s, a, z, off = 0) { const H = this.H(z, s), r = H / STEEP, t = a * TURN, n = [-s * Math.sin(t), Math.cos(t), 0]; return { p: [s * (this.cx - r * SW + r * Math.sin(t)) + n[0] * off, r * (1 - Math.cos(t)) + n[1] * off, z], n }; }
+  lip(s) { const pts = []; const a = -(this.start || Z), b = this.z1, n = Math.round((b - a) / .8); for (let i = 0; i <= n; i++) { const z = a + (b - a) * i / n, h = this.H(z, s); if (h > 1.2) pts.push([s * this.cx, h, z]); } return rail('coping', pts); }
+  mesh(G) { const N = this.end ? 110 : 72, z0 = -(this.start || Z), D = this.z1 - z0, out = this.out || X, zz = b => z0 + b * D; for (const s of [-1, 1]) {
+      G.grid(14, N, (a, b) => { const z = zz(b), q = this.spot(s, a, z), L = this.len(z, s); return { ...q, e: [a * L, (1 - a) * L, b * D, (1 - b) * D], u: z, v: a * L }; }, this.col || C.wood, this.col ? 0 : 1);
+      G.grid(1, N, (a, b) => { const z = zz(b), w = out - this.cx; return { p: [s * (this.cx + a * w), this.H(z, s), z], n: [0, 1, 0], e: [a * w, (1 - a) * w, 9, 9], u: z, v: a * w }; }, this.top || C.cream, 0); }
+    G.grid(1, N, (a, b) => { const z = zz(b), l = -this.cx + this.H(z, -1) / STEEP * SW, r = this.cx - this.H(z, 1) / STEEP * SW, x = l + a * (r - l); return { p: [x, 0, z], n: [0, 1, 0], e: [9, 9, 9, 9], u: z, v: x }; }, this.col || C.wood, this.col ? 0 : 1); }
 }
 /* ----- a flat-topped pyramid ----- */
 class Pyramid { constructor(x0, x1, z0, z1, H, s, o = {}) { Object.assign(this, { x0, x1, z0, z1, H, s, o }); this.base = lay; features.push(this); }
@@ -205,22 +213,35 @@ function bigBowl() {
   LETTERS = [['B', -24.3, Y + 1.2, -5], ['A', 5, Y + 1.1, -19.6], ['R', 22, Y + 1.1, -.4], ['K', -7, Y + 1.1, 18.7]]; SPAWN = { x: 3, z: 5, dx: -.94, dz: -.34 }; MENU = { x: -16, z: -7 };
 }
 // level 30 and park 8: taller than the Halfpipe, all gold, above the clouds. Everything falls a little slower here
-function goldPipe() { X = 12.6; Z = 24.6; rim = 16; const lo = 4.3, hi = 5.9, cx = X - 2.7; CFG.gravity = FALL * .86; LOOK = { back: 1.1, front: 1.1, side: hi + .5, base: 0, lot: -7 };
-  const P = M.pipe = new Pipe({ cx, lo, hi, mid: 8.6, run: 6.6, col: '#ffc43a', top: '#fff3cf' }); P.lip(-1); P.lip(1); PACE = (x, z) => 1.06 + .1 * P.tall(z);
-  LETTERS = [['B', -cx + .5, 6, -18.8], ['A', cx - .5, 7.8, -4], ['R', -cx + .5, 7.8, 4], ['K', cx - .5, 6, 18.8]]; SPAWN = { x: 0, z: 0, dx: 1, dz: 0 }; MENU = { x: 0, z: -1.6 };
+// The halfpipe of the finals. Its left wall goes on past the end and grows into a giant quarter pipe. A mega ramp drops in from a tower across from it: roll in, a gap, a landing, and up the wall. Turn right there and you are in the halfpipe.
+// x: 0 is the middle of the halfpipe. The mega ramp comes from the right, at z = LANE
+function goldPipe() { X = 80; Z = 41.6; rim = 34; const lo = 4.3, hi = 5.9, big = 9, W = 12.6, L = 24.6, cx = W - 2.7, lane = 34.5, w = 4.5; CFG.gravity = FALL * .86; LOOK = { back: 1.1, front: 1.1, side: hi + .5, base: 0, lot: -7 };
+  AREA = [[-W, W, -L, Z], [W - 1, X, lane - w, lane + w]];
+  const o = { color: '#ffc43a', side: '#fff0c4' }, P = M.pipe = new Pipe({ cx, lo, hi, mid: 8.6, run: 6.6, col: '#ffc43a', top: '#fff3cf', start: L, end: Z, out: W, wall: (z, s, h) => s < 0 ? h + (big - lo) * ss(z, 18.5, 28.5) : h * (1 - ss(z, 15.5, 25.5)) }); P.lip(-1); P.lip(1);
+  // from the top of the tower, in riding order. y: 18.2 down to 3.7, up again to the edge
+  const roll = [flat(18.2, 9.5, { color: '#fff3cf' }), curve(18.2, 0, -1, 3, o), line(16.7, 6.7, 10, o), curve(6.7, -1, 0, 6, o), curve(3.7, 0, .72, 7, { ...o, color: '#ffd76a' })], len = roll.reduce((a, s) => a + s.W, 0), edge = X - len; M.roll = new Extrude(X, lane, 180, -w, w, roll, o);
+  const foot = 20, down = [flat(0, foot - 12.6, o), curve(0, 0, .55, 4.5, o), line(1.2375, 3.9875, 5, o), curve(3.9875, .55, .12, 3, o)]; M.landing = new Extrude(12.6, lane, 0, -w, w, down, o); const top = foot + 12.5;
+  M.roll.lip(4); M.landing.lip(3);
+  // gap: nobody stays in it. far: past here you are on the mega ramp. home: where you go on after a fall there. cloud: soft clouds stop you when you ride back up the landing. speed: rolling in is the same for every dog
+  DROP = { gap: [top, edge], far: 12.6, lane, home: { x: 0, z: 0, dx: 1, dz: 0 }, cloud: 14, push: 26, speed: y => Math.sqrt(16 + 2 * CFG.gravity * CFG.slopeGravity * (18.2 - y)) };
+  PACE = (x, z) => 1.06 + .1 * P.tall(z) + .5 * ss(z, 22, 28);   // extra speed under the giant wall
+  LETTERS = [['B', -cx + .5, 6, -18.8], ['A', cx - .5, 7.8, -4], ['R', -cx + .5, 7.8, 4], ['K', cx - .5, 6, 14]]; SPAWN = { x: X - 7, z: lane, dx: -1, dz: 0 }; MENU = { x: 0, z: -1.6 };
 }
-// around it: clouds, golden palms, giant golden boards, ramps on clouds, the open gates behind, and one rainbow far away
-function heaven(G) { const at = (x, y, z, m = new T.Matrix4()) => m.setPosition(x, y, z), ball = (x, y, z, r, c = '#ffffff', k = .72) => G.add(new T.SphereGeometry(r, 14, 10), new T.Matrix4().makeScale(1.35, k, 1.1).setPosition(x, y, z), c, 3); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, W = ['#ffffff', '#fff4dc', '#ffe6d2'];
-  for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283, k = 1 + rnd() * .5; ball(Math.cos(a) * (X + 7) * k, -4.5 + rnd() * 3, Math.sin(a) * (Z + 7) * k, 3.6 + rnd() * 2.6, W[i % 3]); }
-  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + .1, d = 52 + rnd() * 26, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -3 + rnd() * 13, r = 4 + rnd() * 3.5; ball(x, y, z, r, W[i % 3]); ball(x + r, y - r * .2, z + 1, r * .7, W[(i + 1) % 3]); ball(x - r, y - r * .25, z - 1, r * .75, W[(i + 2) % 3]); }
-  for (const k of [-1, 1]) for (const z of [-20, -7, 7, 20]) { const x = k * (X + 3.6); G.add(new T.CylinderGeometry(.62, .72, 13, 14), at(x, .5, z), '#fff6dc', 3); G.add(new T.BoxGeometry(2, .5, 2), at(x, 7.2, z), C.yellow, 3); G.add(new T.SphereGeometry(.75, 14, 10), at(x, 8.2, z), C.yellow, 3); }
+// what holds the mega ramp up, and its fences. The riding surface is drawn by its pieces
+function megaRamp(G, fence) { const R = M.roll, D = M.landing, w = 4.5; for (const k of [-1, 1]) { const z = DROP.lane + k * (w - .1), run = (E, a, b) => { const pts = []; for (let i = 0; i <= 14; i++) { const u = a + (b - a) * i / 14, p = E.P(u, 0), s = E.pr.at(u); pts.push([p[0], s.f(u - s.u0), z]); } fence(pts, .8); }; run(R, .1, R.pr.W - .1); run(D, 8, D.pr.W - .1); }
+  fence([[X - .1, 18.2, DROP.lane - w + .1], [X - .1, 18.2, DROP.lane + w - .1]], .8); for (const x of [X - 1.5, X - 8.5]) for (const k of [-1, 1]) { G.add(new T.CylinderGeometry(.7, .85, 30, 14), new T.Matrix4().setPosition(x, 4.5, DROP.lane + k * (w + .9)), '#fff6dc', 3); G.add(new T.SphereGeometry(1.05, 14, 10), new T.Matrix4().setPosition(x, 20, DROP.lane + k * (w + .9)), C.yellow, 3); } }
+// around it: clouds, golden palms, giant golden boards, ramps on clouds, the open gates behind
+function heaven(G) { const at = (x, y, z, m = new T.Matrix4()) => m.setPosition(x, y, z), ball = (x, y, z, r, c = '#ffffff', k = .72) => G.add(new T.SphereGeometry(r, 14, 10), new T.Matrix4().makeScale(1.35, k, 1.1).setPosition(x, y, z), c, 3); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, W = ['#ffffff', '#fff4dc', '#ffe6d2'], X = 12.6, Z = 24.6, free = (x, z, r) => x < -20 || z < 24 - r || z > 48 + r;   // free: not in the way of the mega ramp
+  for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283, k = 1 + rnd() * .5, x = Math.cos(a) * (X + 7) * k, z = Math.sin(a) * (Z + 7) * k, y = -4.5 + rnd() * 3, r = 3.6 + rnd() * 2.6; if (z < 24) ball(x, y, z, r, W[i % 3]); }
+  for (let i = 0; i < 44; i++) { const k = i % 2 ? 1 : -1, x = -16 + i * 2.4, r = 3.4 + rnd() * 2.4; ball(x, -5.4 + rnd() * 2, 34.5 + k * (i < 16 ? 12.5 : 9.5 + rnd() * 3), r, W[i % 3]); } for (let i = 0; i < 9; i++) ball(20 + i * 6, -6.5, 34.5, 5, W[i % 3]);
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + .1, d = 52 + rnd() * 26, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -3 + rnd() * 13, r = 4 + rnd() * 3.5; if (!free(x, z, r * 1.5)) continue; ball(x, y, z, r, W[i % 3]); ball(x + r, y - r * .2, z + 1, r * .7, W[(i + 1) % 3]); ball(x - r, y - r * .25, z - 1, r * .75, W[(i + 2) % 3]); }
+  for (const k of [-1, 1]) for (const z of [-20, -7, 7, 20]) { const x = k * (X + (k < 0 ? 3.6 : 4.2)); G.add(new T.CylinderGeometry(.62, .72, 13, 14), at(x, .5, z), '#fff6dc', 3); G.add(new T.BoxGeometry(2, .5, 2), at(x, 7.2, z), C.yellow, 3); G.add(new T.SphereGeometry(.75, 14, 10), at(x, 8.2, z), C.yellow, 3); }
   for (const k of [-1, 1]) { const z = -Z - 7, x0 = k * 8.2; G.add(new T.CylinderGeometry(1.1, 1.25, 20, 16), at(x0, 2, z), '#fff6dc', 3); G.add(new T.BoxGeometry(3.4, .8, 3.4), at(x0, 12.3, z), C.yellow, 3); G.add(new T.SphereGeometry(1.4, 16, 12), at(x0, 14, z), C.yellow, 3); for (let i = 0; i < 7; i++) { const u = .8 + i * .95, x = x0 - k * u * .52, y = 8 + Math.sin(i / 6 * 1.5) * 2.4; G.tube([[x, -3, z + u * .85], [x, y, z + u * .85]], .12, '#ffc21a'); G.add(new T.SphereGeometry(.24, 8, 6), at(x, y + .15, z + u * .85), '#ffe27a', 3); } for (const y of [1.6, 6.8]) G.tube([[x0, y, z], [x0 - k * 3.5, y, z + 5.7]], .14, '#ffc21a'); }
-  for (const [x, z, s, ry] of [[-58, -62, 1.5, .6]]) for (const [r, c] of [[12, '#ff7a8a'], [10.8, '#ffb84a'], [9.6, '#ffe45e'], [8.4, '#7fdc9a'], [7.2, '#6fb8ff'], [6, '#b48cff']]) G.tube(Array.from({ length: 21 }, (_, i) => { const a = i / 20 * Math.PI, q = Math.cos(a) * r * s; return [x + q * Math.cos(ry), -5 + Math.sin(a) * r * s, z - q * Math.sin(ry)]; }), .62 * s, c);
   const M4 = (x, y, z, ry, s = 1) => new T.Matrix4().makeRotationY(ry).scale(new T.Vector3(s, s, s)).setPosition(x, y, z), part = (g, m, x, y, z, c, r = new T.Matrix4()) => G.add(g, m.clone().multiply(r.setPosition(x, y, z)), c, 3), RX = () => new T.Matrix4().makeRotationX(Math.PI / 2), RZ = () => new T.Matrix4().makeRotationZ(Math.PI / 2);
   const deck = (x, y, z, ry, s) => { const m = M4(x, y, z, ry, s); part(new T.BoxGeometry(3, 8, .35), m, 0, 0, 0, '#ffc83a'); for (const k of [-1, 1]) { part(new T.CylinderGeometry(1.5, 1.5, .35, 22), m, 0, k * 4, 0, '#ffc83a', RX()); part(new T.BoxGeometry(2.6, .5, .5), m, 0, k * 3, .5, '#fff6dc'); for (const j of [-1, 1]) part(new T.CylinderGeometry(.62, .62, .6, 16), m, j * 1.45, k * 3, .8, '#e59a1c', RZ()); } part(new T.BoxGeometry(2, 1.8, .1), m, 0, 0, .2, '#fff6dc'); };
   for (const k of [-1, 1]) { deck(k * 17, 7.5, -Z - 11, -k * .35, 1.5); deck(k * (X + 17), 8, 6, -k * 1.57, 1.35); }
   for (const k of [-1, 1]) for (const z of [-15, 14]) { const m = M4(k * (X + 16), 0, z, k > 0 ? 0 : Math.PI, 1.5); for (let i = 0; i < 9; i++) { const a = i / 9 * 1.45, b = (i + 1) / 9 * 1.45, p = [-3 + 3.4 * Math.sin((a + b) / 2), 3.4 - 3.4 * Math.cos((a + b) / 2)]; part(new T.BoxGeometry(.6, .22, 4), m, p[0], p[1], 0, '#ffcf4a', new T.Matrix4().makeRotationZ((a + b) / 2)); part(new T.BoxGeometry(.42, p[1] + 1.4, 3.9), m, p[0] + .1, (p[1] - 1.5) / 2, 0, '#e8a02a'); } part(new T.BoxGeometry(2.4, 4.6, 4), m, 1.6, .75, 0, '#fff0cc'); for (const q of [-1.8, .4, 2.6]) ball(k * (X + 16 + q * 1.5), -2.2, z + 3, 3); }
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, .28], [1, -.28]].map(([a, b]) => [a * (X + 7), b * (Z + 3)])) { const h = 11 + rnd() * 3, l = x > 0 ? 1.4 : -1.4; G.tube([[x, -4, z], [x + l * .3, h * .5, z], [x + l, h, z]], .32, '#d9932a'); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, f = (r, y) => [x + l + Math.cos(a) * r, h + y, z + Math.sin(a) * r]; G.tube([f(0, 0), f(1.5, .8), f(3, .5), f(4.2, -1)], .2, ['#ffd23e', '#ffc02e', '#ffe58a'][i % 3]); } G.add(new T.SphereGeometry(.5, 10, 8), at(x + l, h - .2, z), '#e59a1c', 3); } }
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1.15, .5], [-1, .28], [1, -.28]].map(([a, b]) => [a * (X + 7), b * (Z + 3)])) { const h = 11 + rnd() * 3, l = x > 0 ? 1.4 : -1.4; G.tube([[x, -4, z], [x + l * .3, h * .5, z], [x + l, h, z]], .32, '#d9932a'); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, f = (r, y) => [x + l + Math.cos(a) * r, h + y, z + Math.sin(a) * r]; G.tube([f(0, 0), f(1.5, .8), f(3, .5), f(4.2, -1)], .2, ['#ffd23e', '#ffc02e', '#ffe58a'][i % 3]); } G.add(new T.SphereGeometry(.5, 10, 8), at(x + l, h - .2, z), '#e59a1c', 3); } }
 function halfPipe() { // 150 feet long. The middle third is taller, with smooth slopes up to it
   X = 10.4; Z = 22.86; rim = 13; const lo = 3.6, hi = 4.8, cx = X - 2.5; LOOK = { back: lo + 2.6, front: lo + 1.4, side: hi + .7, base: 0, lot: -.3 };
   const P = M.pipe = new Pipe({ cx, lo, hi, mid: 7.62, run: 6.2 }); P.lip(-1); P.lip(1); PACE = (x, z) => 1 + .13 * P.tall(z);   // a bit more speed under the tall walls, so you still get big air there
@@ -317,26 +338,26 @@ function mega() { // a wooden mega park: drop in from a tower, clear the big gap
 const BUILD = { city, bowl: bigBowl, pipe: halfPipe, gold: goldPipe, plaza, flow, yard, mega };
 // Journey courses and the world map are parks too. They live in levels.js and scenery.js and sign up here.
 // The golden bone of each park: high over a ramp, right in the line of a straight air. Any dog gets it with a well timed ollie and comes back down into the ramp, none without an ollie, and nobody has to push out over the deck
-const BONES = { city: [12, 6.95, -21.1], bowl: [-18.3, 7.45, -13.5], pipe: [-7.1, 8.9, -4.8], gold: [-9.1, 10.4, -5], plaza: [-33.6, 8.45, -10.8], flow: [-35.8, 13.1, -11], yard: [35.6, 7.05, 15.6], mega: [39.5, 8.55, -2.4] };
+const BONES = { city: [12, 6.95, -21.1], bowl: [-18.3, 7.45, -13.5], pipe: [-7.1, 8.9, -4.8], gold: [-8.8, 16.45, 34.5], plaza: [-33.6, 8.45, -10.8], flow: [-35.8, 13.1, -11], yard: [35.6, 7.05, 15.6], mega: [39.5, 8.55, -2.4] };
 export const addPark = (id, fn) => { BUILD[id] = fn; };
 export function setPark(o) { X = o.X; Z = o.Z; rim = o.rim ?? 9; LOOK = { back: 0, front: 0, side: 0, base: 0, lot: -4, ...o.look }; LETTERS = o.letters || LETTERS; BONE = o.bone || null; SPAWN = o.spawn; MENU = o.menu || { x: SPAWN.x, z: 0 }; }
 let INDEX = null; const CUT = 8;   // a long course is cut into short stretches, so finding the ground only looks at the pieces close by
 function indexCourse() { INDEX = Array.from({ length: Math.ceil(2 * X / CUT) + 1 }, () => []); for (const f of features) { const a = f.x0 ?? f.ox, b = f.x1 ?? f.ox + f.pr.W; for (let i = Math.max(0, Math.floor((a + X) / CUT)); i <= Math.min(INDEX.length - 1, Math.floor((b + X) / CUT)); i++) INDEX[i].push(f); } }
 export { Extrude, rail, features, line, flat, arcUp, bend };
 const FALL = CFG.gravity;
-export function loadPark(id) { CFG.gravity = FALL; parkId = BUILD[id] ? id : 'city'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = null; BONE = BONES[parkId] || null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
+export function loadPark(id) { CFG.gravity = FALL; parkId = BUILD[id] ? id : 'city'; features.length = rails.length = decks.length = walls.length = gaps.length = 0; for (const k in M) delete M[k]; PACE = lay = INDEX = AREA = DROP = null; BONE = BONES[parkId] || null; if (BUILD[parkId]({ index: indexCourse })) indexCourse(); MENU.y = heightAt(MENU.x, MENU.z); return parkId; }
 
 /* ---------- height lookup: o = { h, gx, gz, nx, ny, nz, kind } ---------- */
 export function ground(x, z, o, feet) {   // feet: how high the rider is. Only then do decks count, and only the ones below the feet
   o.h = 0; o.gx = o.gz = 0; o.kind = 0; o.deck = null;
-  if (x < -X || x > X || z < -Z || z > Z) { o.h = rim; o.nx = o.nz = 0; o.ny = 1; return o; }
+  if (x < -X || x > X || z < -Z || z > Z || AREA && !within(x, z)) { o.h = rim; o.nx = o.nz = 0; o.ny = 1; return o; }
   const list = INDEX ? INDEX[Math.floor((x + X) / CUT)] : features; for (let i = 0; i < list.length; i++) if (list[i].h(x, z, o) && list[i].own) break;      // the bowl deck owns its area
   if (feet !== undefined) for (const d of decks) if (x >= d.x0 && x <= d.x1) { const h = d.y + d.k * (x - d.x0); if (h > o.h && h <= feet) { o.h = h; o.gx = d.k; o.gz = 0; o.kind = 0; o.deck = d; } }
   const l = 1 / Math.hypot(o.gx, 1, o.gz); o.nx = -o.gx * l; o.ny = l; o.nz = -o.gz * l; return o;
 }
 const tmp = {}; export const heightAt = (x, z) => ground(x, z, tmp).h;
 const wallH = (x, z) => { const L = LOOK; return Math.abs(z) > Z ? (z < 0 ? L.back : L.front) + (L.tilt || 0) * x : x > 0 ? L.side2 ?? L.side : L.side; };   // drawn height of the brick walls
-export const wallTop = (x, z) => Math.abs(x) >= X || Math.abs(z) >= Z ? wallH(x, z) : heightAt(x, z);
+export const wallTop = (x, z) => AREA && !within(x, z) ? (Math.abs(x) > 12.5 && z < 27 || x < -12.5 ? M.pipe.H(z, x < 0 ? -1 : 1) + .5 : heightAt(nearest(x, z).x, spot2.z) + 1.1) : Math.abs(x) >= X || Math.abs(z) >= Z ? wallH(x, z) : heightAt(x, z);
 
 /* ---------- drawing ---------- */
 export function buildPark() {
@@ -347,14 +368,14 @@ export function buildPark() {
   for (const r of rails) { const post = (x, y, z) => G.tube([[x, heightAt(x, z), z], [x, y, z]], .045, C.ink);
     if (r.kind === 'coping') G.tube(r.pts, .075, parkId === 'gold' ? '#fffbe8' : C.orange, r.closed); else if (r.kind === 'ledge') G.tube(r.pts, .04, C.steel);
     else { G.tube(r.pts, .075, '#e8344e'); if (r.bent) { const n = Math.round(r.len / 2.3); for (let i = 0; i <= n; i++) { const at = Math.min(r.len - .05, Math.max(.05, i / n * r.len)), s = r.segs.find(s => at <= s.s + s.L), t = (at - s.s) / s.L; post(...s.a.map((v, k) => v + (s.b[k] - v) * t)); } } else for (const s of r.segs) { const n = Math.max(1, Math.round(s.L / 2.2)); for (let i = 0; i <= n; i++) { const t = Math.min(.98, Math.max(.02, i / n)), p = s.a.map((v, k) => v + (s.b[k] - v) * t); post(p[0], p[1], p[2]); } } } }
-  const fence = (pts, h) => { G.tube(pts.map(p => [p[0], p[1] + h, p[2]]), .035, C.steel); G.tube(pts.map(p => [p[0], p[1] + h * .55, p[2]]), .025, C.steel); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.1)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n; G.tube([[x, a[1], z], [x, a[1] + h, z]], .025, C.steel, false, 5); } } };
-  if (parkId === 'city') { fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95); } if (M.pipe) for (const k of [-1, 1]) fence(Array.from({ length: 21 }, (_, i) => { const z = (-1 + i / 10) * (Z - .1); return [k * (X - .15), M.pipe.H(z), z]; }), .95);
+  const fence = (pts, h) => { G.tube(pts.map(p => [p[0], p[1] + h, p[2]]), .035, C.steel); G.tube(pts.map(p => [p[0], p[1] + h * .55, p[2]]), .025, C.steel); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.1)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[2] + (b[2] - a[2]) * k / n, y = a[1] + (b[1] - a[1]) * k / n; G.tube([[x, y, z], [x, y + h, z]], .025, C.steel, false, 5); } } };
+  if (parkId === 'city') { fence([[15.15, 3.6, -23.9], [15.15, 3.6, -14.1]], .95); fence([[32.85, 3.6, -23.9], [32.85, 3.6, -14.1]], .95); } if (M.pipe) for (const k of [-1, 1]) fence(Array.from({ length: 21 }, (_, i) => { const P = M.pipe, a = -(P.start || Z) + .1, b = P.end ? k < 0 ? P.end - .1 : 21 : Z - .1, z = a + (b - a) * i / 20; return [k * ((P.out || X) - .15), P.H(z, k), z]; }), .95);
   // brick walls round the park, taller at the back
-  const wall = (o, a, n) => { const [x0, , z0] = o, L = Math.hypot(...a), H = t => wallH(o[0] + a[0] * t - n[0], o[2] + a[2] * t - n[2]), h0 = H(0), h1 = H(1); G.grid(1, 1, (s, t) => { const h = h0 + (h1 - h0) * s; return { p: [x0 + a[0] * s, h * t, z0 + a[2] * s], n, e: [s * L, (1 - s) * L, t * h, (1 - t) * h], u: s * L, v: t * h }; }, ...(parkId === 'mega' ? ['#a8714a', 1] : parkId === 'gold' ? ['#ffe9b0', 0] : [C.brick, 2]));   // a plank fence round the wooden park
+  const wall = (o, a, n, y0, y1 = y0) => { const [x0, , z0] = o, L = Math.hypot(...a), H = t => wallH(o[0] + a[0] * t - n[0], o[2] + a[2] * t - n[2]), h0 = y0 ?? H(0), h1 = y1 ?? H(1); G.grid(1, 1, (s, t) => { const h = h0 + (h1 - h0) * s; return { p: [x0 + a[0] * s, h * t, z0 + a[2] * s], n, e: [s * L, (1 - s) * L, t * h, (1 - t) * h], u: s * L, v: t * h }; }, ...(parkId === 'mega' ? ['#a8714a', 1] : parkId === 'gold' ? ['#ffe9b0', 0] : [C.brick, 2]));   // a plank fence round the wooden park
    
     G.add(new T.BoxGeometry(L + .5, .22, .55), new T.Matrix4().makeRotationY(-Math.atan2(a[2], a[0])).multiply(new T.Matrix4().makeRotationZ(Math.atan2(h1 - h0, L))).setPosition(x0 + a[0] / 2 - n[0] * .2, (h0 + h1) / 2 + .1, z0 + a[2] / 2 - n[2] * .2), C.cream, 0); };
+  if (parkId === 'gold') { const W = 12.6, B = 24.6, n = [1, 0, 0]; wall([-W, 0, -B], [2 * W, 0, 0], [0, 0, 1], 1.1); wall([-W, 0, Z], [2 * W, 0, 0], [0, 0, -1], 1.1); wall([-W, 0, -B], [0, 0, 43.1], n, 6.4); wall([-W, 0, 18.5], [0, 0, 10], n, 6.4, 9.5); wall([-W, 0, 28.5], [0, 0, Z - 28.5], n, 9.5); wall([W, 0, -B], [0, 0, 40.1], [-1, 0, 0], 6.4); wall([W, 0, 15.5], [0, 0, 10], [-1, 0, 0], 6.4, 1.1); wall([W, 0, 25.5], [0, 0, 4.5], [-1, 0, 0], 1.1); wall([W, 0, 39], [0, 0, Z - 39], [-1, 0, 0], 1.1); megaRamp(G, fence); heaven(G); return G; }
   const L = LOOK, w = 2 * X, dp = 2 * Z; wall([-X, 0, -Z], [w, 0, 0], [0, 0, 1]); wall([-X, 0, Z], [w, 0, 0], [0, 0, -1]); wall([-X, 0, -Z], [0, 0, dp], [1, 0, 0]); wall([X, 0, -Z], [0, 0, dp], [-1, 0, 0]);
-  if (parkId === 'gold') { heaven(G); return G; }
   if (parkId === 'plaza') { const x = X + 5.5, z = 0, R = '#ff3b5c', Y2 = '#ffb02e', put = (g, X0, y, Z0, c, m = new T.Matrix4()) => G.add(g, m.setPosition(X0, y, Z0), c, 3); put(new T.CylinderGeometry(3.2, 3.2, .9, 20), x, .45, z, '#d81f45'); put(new T.CylinderGeometry(2.3, 2.5, 9, 20), x, 5, z, R); put(new T.CylinderGeometry(2.9, 2.9, .8, 20), x, 9.4, z, '#d81f45'); put(new T.SphereGeometry(2.4, 20, 10, 0, 6.3, 0, 1.6), x, 9.7, z, R); put(new T.CylinderGeometry(.6, .8, 1.1, 8), x, 12.5, z, Y2);
     put(new T.CylinderGeometry(1.25, 1.25, 1.2, 14), x - 2.6, 7.2, z, Y2, new T.Matrix4().makeRotationZ(Math.PI / 2)); put(new T.CylinderGeometry(.5, .5, .5, 6), x - 3.3, 7.2, z, C.ink, new T.Matrix4().makeRotationZ(Math.PI / 2)); for (const k of [-1, 1]) put(new T.CylinderGeometry(.95, .95, 1.4, 12), x, 7.2, k * 2.7, Y2, new T.Matrix4().makeRotationX(Math.PI / 2)); }   // the giant hydrant behind the low end
   const put = (g, x, y, z, c, m = new T.Matrix4()) => G.add(g, m.setPosition(x, y, z), c, 3);

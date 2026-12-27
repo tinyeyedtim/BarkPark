@@ -1,7 +1,7 @@
 // Arcade skating. Runs at a fixed step and knows nothing about drawing or input devices.
 import * as T from '../lib/three.min.js';
 import { CFG } from './config.js';
-import { ground as groundAt, rails, walls, gaps, SPAWN, X, Z, wallTop, pace } from './park.js';
+import { ground as groundAt, rails, walls, gaps, SPAWN, X, Z, wallTop, pace, AREA, DROP, nearest } from './park.js';
 import { FLIPS, FLIPS2, GRABS, GRABS2, GRINDS, GRINDS2, TWICE, MANUALS, FLAT, LIPS, MOVES, SPECIALS, dir8 } from './tricks.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), D = Math.PI / 180, clamp = T.MathUtils.clamp;
 const q = {}, q2 = {}, a = V(), b = V(), c = V(), qt = new T.Quaternion();
@@ -11,7 +11,7 @@ export class Skater {
   constructor(dog, combo, on) { this.side = false; this.home = null; this.dog = dog; this.combo = combo; this.on = on; this.rand = Math.random; this.pos = V(); this.vel = V(); this.f = V(0, 0, -1); this.up = V(0, 1, 0); this.n = V(0, 1, 0); this.reset(); }
   reset(s = SPAWN) { FEET = undefined; this.gapX = 1e9; this.rode = false; this.road = null; ground(s.x, s.z, q); this.pos.set(s.x, q.h, s.z); this.f.set(s.dx, 0, s.dz).normalize(); this.vel.copy(this.f).multiplyScalar(3); this.up.set(0, 1, 0); this.n.set(0, 1, 0); this.mode = 'ground'; this.t = 0; this.airT = 0; this.charge = -1; this.vert = null; this.spin = 0; this.spun = 0; this.steerT = 0; this.steer = 0;
     this.flip = null; this.queue = null; this.grab = null; this.grindWant = 0; this.grindCool = 0; this.g = null; this.manual = null; this.steady(0); this.manualWant = 0; this.bailT = 0; this.squash = 0; this.stuck = 0; this.pushing = false; this.coyote = 0; this.kind = 0; this.landT = 9; this.wobble = 0;
-    this.btn = null; this.grabWant = 0; this.grabbed = this.pressed = this.twin = null; this.grabOff = false; this.special = null; this.specialT = 0; this.lip = this.wall1 = null; this.sw = false; this.combo.bonus = 1; this.rampT = 9; this.revWant = -9; this.turnT = 9; this.hopT = -9; this.nollie = false; this.plantT = 9; this.wallCool = 0; this.wallWant = 0; this.touched = null; this.over = null; this.drive = 0; if (this.side) this.vel.set(0, 0, 0); }
+    this.btn = null; this.grabWant = 0; this.grabbed = this.pressed = this.twin = null; this.grabOff = false; this.special = null; this.specialT = 0; this.lip = this.wall1 = null; this.sw = false; this.combo.bonus = 1; this.rampT = 9; this.revWant = -9; this.turnT = 9; this.hopT = -9; this.nollie = false; this.plantT = 9; this.wallCool = 0; this.wallWant = 0; this.touched = null; this.over = null; this.drive = 0; this.drop = !!DROP && s.x > DROP.far; if (this.side) this.vel.set(0, 0, 0); }
   get speed() { return this.vel.length(); }
   get grounded() { return this.mode === 'ground'; }
   railNear(range) { let best = null, bd = 1e9; const p = this.pos, G = CFG.grind;
@@ -38,7 +38,7 @@ export class Skater {
     if (this.mode === 'ground') this.stepGround(dt, inp); else if (this.mode === 'air') this.stepAir(dt, inp); else if (this.mode === 'grind') this.stepGrind(dt, inp); else if (this.mode === 'lip') this.stepLip(dt, inp); else if (this.mode === 'wall') this.stepWall(dt, inp); else this.stepBail(dt);
     if (this.side) { const to = this.mode === 'wall' ? this.wall1.z : 0; this.pos.z += (to - this.pos.z) * (1 - Math.exp(-18 * dt)); if (Math.abs(this.pos.z - to) < .01) this.pos.z = to; this.vel.z = 0; }
     if (this.grindWant > 0 && this.grindCool <= 0 && (this.mode === 'air' || this.mode === 'ground')) this.tryGrind(inp);
-    { const p = this.pos, v = this.vel, bx = X - .12, bz = Z - .12; if (Math.abs(p.x) > bx) { const k = Math.sign(p.x); p.x = k * bx; if (v.x * k > 0 && !this.tryWall(-k, 0, inp)) v.x *= -.35; } if (Math.abs(p.z) > bz) { const k = Math.sign(p.z); p.z = k * bz; if (v.z * k > 0 && !this.tryWall(0, -k, inp)) v.z *= -.35; } }   // never leave the park
+    if (DROP) this.megaRamp(); if (AREA) { const p = this.pos, v = this.vel, k = nearest(p.x, p.z, .12), dx = p.x - k.x, dz = p.z - k.z; if (dx || dz) { p.x = k.x; p.z = k.z; if (v.x * dx > 0 && !this.tryWall(-Math.sign(dx), 0, inp)) v.x *= -.35; if (v.z * dz > 0 && !this.tryWall(0, -Math.sign(dz), inp)) v.z *= -.35; } } else { const p = this.pos, v = this.vel, bx = X - .12, bz = Z - .12; if (Math.abs(p.x) > bx) { const k = Math.sign(p.x); p.x = k * bx; if (v.x * k > 0 && !this.tryWall(-k, 0, inp)) v.x *= -.35; } if (Math.abs(p.z) > bz) { const k = Math.sign(p.z); p.z = k * bz; if (v.z * k > 0 && !this.tryWall(0, -k, inp)) v.z *= -.35; } }   // never leave the park
     const S = CFG.score; if (this.mode === 'grind') this.combo.tick(S.grindPerSec * (this.g.def.k || 1), dt); else if (this.mode === 'lip') this.combo.tick(S.lipPerSec * (this.lip.def.k || 1), dt); else if (this.mode === 'wall') this.combo.tick(S.wallPerSec, dt); else if (this.manual) this.combo.tick(S.manualPerSec * (this.manual.trick ? S.flatBoost : 1), dt); else if (this.grab) this.combo.tick(S.grabPerSec * (this.grab.k || 1), dt);
     if (this.mode === 'ground' && !this.manual) this.combo.ground(dt);
     if (!Number.isFinite(this.pos.x + this.pos.y + this.pos.z + this.vel.x)) this.reset();
@@ -59,11 +59,13 @@ export class Skater {
     if (v.x * q.nx + v.y * q.ny > CFG.air.launchSpeed || dist > .32) return this.takeoff(inp, false);
     p.y = q.h; n.set(q.nx, q.ny, 0).normalize(); v.set(n.y * s, -n.x * s, 0); }
 
+  megaRamp() { const p = this.pos; if (this.drop && (this.mode === 'bail' || p.x < DROP.gap[0] && this.mode !== 'air')) { this.drop = false; this.on('dropped', {}); }   // landed: from here on it is a normal run
+    if (this.mode !== 'bail' && p.x > DROP.gap[0] && p.x < DROP.gap[1] && p.y < 1) this.bail(); }
   /* ---------- on the ground ---------- */
   stepGround(dt, inp) { if (this.side) return this.sideGround(dt, inp);
     const S = CFG.speed, v = this.vel; ground(this.pos.x, this.pos.z, q); const n = this.n.set(q.nx, q.ny, q.nz); this.kind = q.kind;
-    const brake = !this.manual && inp.y < -.55 && !inp.jump, boost = !this.manual && inp.y > .55;
-    v.applyQuaternion(qt.setFromAxisAngle(n, -inp.x * (brake ? CFG.turn.brakeRate : CFG.turn.rate) * D * dt * (this.manual ? .6 : 1)));
+    const brake = !this.manual && inp.y < -.55 && !inp.jump && !this.drop, boost = !this.manual && inp.y > .55;
+    v.applyQuaternion(qt.setFromAxisAngle(n, -inp.x * (this.drop ? .25 : 1) * (brake ? CFG.turn.brakeRate : CFG.turn.rate) * D * dt * (this.manual ? .6 : 1)));
     a.copy(UP).multiplyScalar(-CFG.gravity * CFG.slopeGravity).addScaledVector(n, CFG.gravity * CFG.slopeGravity * n.y); v.addScaledVector(a, dt); v.addScaledVector(n, -v.dot(n));
     let s = v.length(); if (s < .02) { v.copy(this.f).addScaledVector(n, -this.f.dot(n)).normalize().multiplyScalar(.02); s = .02; }
     const cruise = S.cruise * pace(this.pos.x, this.pos.z) * this.dog.speed * (boost ? S.fastBoost : 1), slope = n.y; this.pushing = false; let ns = s;
@@ -71,6 +73,7 @@ export class Skater {
     else if (slope > .9 && s < cruise) { ns = Math.min(cruise, s + S.pushAccel * (1 - .55 * s / cruise) * dt); this.pushing = !this.manual && s < cruise * .97; }
     else if (slope > .9 && s > cruise) ns = s - (s - cruise) * S.drag * dt;
     if (q.kind === 'stairs') { ns *= 1 - .25 * dt; this.wobble = 1; } else this.wobble *= Math.exp(-9 * dt);
+    if (DROP) { if (this.drop) { v.z *= Math.exp(-2.5 * dt); if (this.pos.x > DROP.gap[1]) ns = Math.max(ns, DROP.speed(this.pos.y)); } else if (v.x > 0 && this.pos.x > DROP.cloud && this.pos.z > DROP.lane - 9) ns = Math.max(0, ns - DROP.push * dt); }   // rolling in: straight and fast enough for every dog. Riding back at the landing: the clouds stop you
     ns = Math.min(ns, S.max); v.multiplyScalar(ns / s); s = ns;
     if (s > .4) this.f.copy(v).multiplyScalar(1 / s);
     this.up.lerp(n, 1 - Math.exp(-22 * dt)).normalize();
@@ -270,6 +273,7 @@ export class Skater {
     b.copy(p); p.addScaledVector(v, dt); ground(p.x, p.z, q); if ((q.h - p.y) * q.ny > CFG.wallDepth) { p.copy(b); this.wall(dt); } else if (p.y < q.h || (on && p.y - q.h < .25)) p.y = q.h;
     a.set(q.nx, q.ny, q.nz); this.up.lerp(a, 1 - Math.exp(-12 * dt)).normalize();
     if (this.side) { if (this.bailT > CFG.side.bailTime) { this.reset(this.home || SPAWN); this.on('back', {}); } return; }   // journey: back to the last checkpoint, standing still
+    if (DROP && p.x > DROP.far && this.bailT > CFG.bail.time) { this.reset(DROP.home); this.on('home', {}); return; }   // fell on the mega ramp: go on in the halfpipe
     if (this.bailT > CFG.bail.time && p.y - q.h < .05) { this.mode = 'ground'; this.n.copy(a); const s = Math.max(this.speed, CFG.speed.afterBail * .5); c.copy(v); if (c.length() < .5) c.copy(this.f); c.addScaledVector(a, -c.dot(a)).normalize(); this.f.copy(c); v.copy(c).multiplyScalar(s); this.up.copy(a); this.on('up', {}); }
   }
 }
