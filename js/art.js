@@ -112,6 +112,7 @@ function floorPaint(k) { if (PAINT[parkId]) return PAINT[parkId](k); const pm = 
   return c; }
 
 PAINT.gold = () => { const c = canvas(4, 4), x = c.getContext('2d'); x.fillStyle = '#ffe9b0'; x.fillRect(0, 0, 4, 4); return c; };
+PAINT.beach = () => { const c = canvas(4, 4), x = c.getContext('2d'); x.fillStyle = '#e6a066'; x.fillRect(0, 0, 4, 4); return c; };
 PAINT.pipe = () => { const c = canvas(4, 4), x = c.getContext('2d'); x.fillStyle = C.slate; x.fillRect(0, 0, 4, 4); return c; };
 const sheet = (k, pm = 27) => { pm *= k; const c = canvas(Math.round(2 * X * pm), Math.round(2 * Z * pm)), x = c.getContext('2d'); x.scale(pm, pm); x.translate(X, Z); x.lineJoin = x.lineCap = 'round'; return [c, x, (X0, Y0, s, a, f) => { x.save(); x.translate(X0, Y0); x.rotate(a); x.scale(s, s); f(); x.restore(); }]; };
 const field = (x, col, X0, Y0, r) => { x.fillStyle = col; x.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, q = r * (.85 + .15 * Math.sin(a * 3 + X0)); x.lineTo(X0 + Math.cos(a) * q, Y0 + Math.sin(a) * q * .7); } x.fill(); };
@@ -217,6 +218,7 @@ const DECOR = {
     on(-1, 0, 9.2, 4.6, 'judge'); on(-1, -9.2, 2.6, 2.6, 'ball'); on(-1, -16.2, 6.4, 3.2, 'goodboys'); on(-1, 16.2, 6.4, 3.2, 'kiki');
     d.wall(0, 2.3, Z, 0, -1, 5.6, 2.8, 'tags'); d.wall(-8.6, 4.9, -Z, 0, 1, 1.9, 1.9, 'paw'); d.wall(8.6, 4.9, -Z, 0, 1, 1.9, 1.9, 'bone'); },
   gold() {},   // nobody sprays in heaven
+  beach() {},
   plaza(d, upRamp) { upRamp(M.east, 0, 0, 6.2, 3, 'jax'); upRamp(M.east, 0, -9.5, 2.5, 2.5, 'ball'); upRamp(M.north, 0, 18, 6.2, 3, 'woof'); upRamp(M.north, 0, 25.6, 2.5, 2.5, 'bone'); upRamp(M.south, 0, -18, 6.2, 3, 'zoomies'); upRamp(M.west, 0, 0, 5.8, 2.8, 'judge'); upRamp(M.west, 0, 13, 5, 2.5, 'goodboys');
     d.wall(-21, 3.35, -Z, 0, 1, 5.6, 2.8, 'kiki'); d.wall(-3, 2.2, -Z, 0, 1, 7, 3.5, 'jax'); d.wall(2.9, 2, -Z, 0, 1, 2.4, 2.4, 'hydrant'); d.wall(-2, 2, Z, 0, -1, 6.4, 3.2, 'judge'); d.wall(18, 3.2, Z, 0, -1, 1.9, 1.9, 'paw'); },
   flow(d, upRamp) { const P = M.pool, on = (x, z, w, h, cell, down = .6) => { const i = P.near(x, z); d.patch(10, 16, (a, b) => P.spot(i, (b - .5) * w, down + (1 - a) * h), cell); };

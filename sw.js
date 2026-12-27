@@ -30,6 +30,7 @@ const FILES = [
   'assets/comic/waves.webp',
   'assets/jax.glb',
   'assets/judge.glb',
+  'assets/parks/beach.jpg',
   'assets/parks/bowl.jpg',
   'assets/parks/city.jpg',
   'assets/parks/flow.jpg',

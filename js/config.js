@@ -33,6 +33,10 @@ export const CFG = {
   side: { from: .35, build: 2, top: 11, dogs: .35, accel: 13, drag: .7, max: 15.5, climb: .6, bailTime: 1, minGrind: 3,
           cam: { fov: 40, dist: 11.4, height: 3, look: 1.25, back: 1.1, lead: [1.6, 3.4] } },
 
+  // Sunset Halfpipe: you only go up and down. flow (0 to 1) is how much swing you have. speed: at the bottom, with no and with full flow. start: flow at the beginning. An ollie let go this many seconds before the edge or less is perfect or good. The rest: what flow gains or loses. goodTop: only perfect ones take you higher than this. bail: what is left of it
+  lane: { speed: [12, 16.6], dogs: .3, start: .25, perfect: .13, good: .3, goodTop: .65, gain: { perfect: .15, good: .08, early: -.03, none: -.12, lip: 0 }, trick: .03, bail: .5, push: 34, slow: 14,
+          cam: { fov: 40, dist: 11.6, back: .55, x: .8, low: 2.3, follow: .64, up: 1.4 } },
+
   // the King's crew. In a level's run: pup, conga, guard and wheel. They always meet you at the same spot. w: flat ground they take, high: clear this height, half: half their length, meet: how fast they roll at you (part of your speed), from: how far away they start, pts: for clearing one in the air
   foes: { pup: { w: 1, high: .5, half: .5, meet: .3, from: 13, name: 'Roller Pup', bonus: 'Pup Hop', pts: 150 },
           conga: { w: 2.6, high: .55, half: 1.35, meet: .16, from: 14, name: 'Conga Line', bonus: 'Conga Hop', pts: 350 },

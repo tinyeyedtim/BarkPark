@@ -22,11 +22,12 @@ export const Progress = {
 
 /* ---------- putting a course or the map on screen ---------- */
 export const isJourney = id => isMap(id) || LEVELS.some(l => l.id === id);
+const BEACH = { sky: ['#8e2f34', '#d0502f', '#f28a48', '#ffc58e'], far: ['hills', '#c4583a', '#a8443a'], haze: '#f2a066' };
 const isMap = id => /^map\d?$/.test(id); let home = null, drawn = null;
 export function setMood(scene, id) { // sky, haze and far ground. Without an id everything goes back to how the parks have it
   const { sky, lot, cap } = sceneParts(); home ||= { map: sky.material.map, fog: scene.fog.color.clone(), near: scene.fog.near, far: scene.fog.far, cap: cap.material.color.clone(), lot: lot.material.color.clone() };
   if (!id) { sky.material.map = home.map; drawn?.dispose(); drawn = null; scene.fog.color.copy(home.fog); scene.fog.near = home.near; scene.fog.far = home.far; cap.material.color.copy(home.cap); lot.material.color.copy(home.lot); lot.visible = true; world.position.set(0, 0, 0); }
-  else { if (id === 'gold') id = 'j30'; const isle = isMap(id), th = isle ? { sky: ['#7fd0e8', '#bfeaf0', '#e6f7f2'], far: ['none'], haze: '#a9e2ea' } : THEMES[LEVELS.find(l => l.id === id).theme]; drawn?.dispose(); sky.material.map = drawn = paintSky(th.sky, th.far); scene.fog.color.set(th.haze); scene.fog.near = isle ? 50 : id === 'j30' ? 60 : 17; scene.fog.far = isle ? 130 : id === 'j30' ? 170 : 95; cap.material.color.set(th.sky[0]); lot.material.color.set(th.haze); lot.visible = id === 'j30'; }
+  else { if (id === 'gold') id = 'j30'; const beach = id === 'beach', isle = isMap(id), th = beach ? BEACH : isle ? { sky: ['#7fd0e8', '#bfeaf0', '#e6f7f2'], far: ['none'], haze: '#a9e2ea' } : THEMES[LEVELS.find(l => l.id === id).theme]; drawn?.dispose(); sky.material.map = drawn = paintSky(th.sky, th.far); scene.fog.color.set(th.haze); scene.fog.near = isle ? 50 : beach ? 45 : id === 'j30' ? 60 : 17; scene.fog.far = isle ? 130 : beach ? 260 : id === 'j30' ? 170 : 95; cap.material.color.set(th.sky[0]); lot.material.color.set(th.haze); lot.visible = id === 'j30' || beach; if (beach) lot.material.color.set('#e6a066'); }
   sky.material.needsUpdate = true; }
 export function dress(group, id, concrete) { const add = (g, m) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; group.add(o); };
   if (isMap(id)) { floorTexture(paintMap(isSmall()), 2 * (MAP.X + 60), 2 * (MAP.Z + 60)); const m = buildMap(); add(m.geo, concrete); group.add(muralMesh(m.murals)); }
@@ -41,6 +42,10 @@ export function sideCamera(cam, p, sk, dt, zoom) { const C = CFG.side.cam, air =
   for (const h of NOW.highs) if (p.x > h.x0 - 16 && p.x < h.end + 2) more = Math.max(more, Math.min(1, (p.x - h.x0 + 16) / 8) * Math.max(0, h.top + 1.7 - (y + C.look + 2.5)));   // two floors: step back so you see both
   const e = V(p.x + lead - C.back, y + C.height + more * .55, d + more * 1.25), a = V(p.x + lead, y + C.look + more * .55, 0); if (!ready) { eye.copy(e); aim.copy(a); ready = true; } eye.x += (e.x - eye.x) * near(12, dt); aim.x += (a.x - aim.x) * near(12, dt); eye.y += (e.y - eye.y) * near(6, dt); aim.y += (a.y - aim.y) * near(6, dt); eye.z += (e.z - eye.z) * near(3, dt);
   cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(aim); if (cam.fov !== C.fov) { cam.fov = C.fov; cam.updateProjectionMatrix(); } world.position.set(eye.x, eye.y - 9, 0); }
+
+// the beach halfpipe: also from the side, but the whole ramp stays around the middle. Higher up it steps back, so you see the edge you come down to
+export function laneCamera(cam, p, sk, dt, zoom, L) { const C = CFG.lane.cam, h = Math.max(0, p.y - L.top), y = C.low + p.y * C.follow, d = (C.dist + h * C.back) * zoom, e = V(p.x * C.x, y + C.up, d), a = V(p.x * C.x, y, 0); if (!ready) { eye.copy(e); aim.copy(a); ready = true; } eye.x += (e.x - eye.x) * near(10, dt); aim.x = eye.x; eye.y += (e.y - eye.y) * near(8, dt); aim.y += (a.y - aim.y) * near(8, dt); eye.z += (e.z - eye.z) * near(4, dt);
+  cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(aim); if (cam.fov !== C.fov) { cam.fov = C.fov; cam.updateProjectionMatrix(); } }
 
 /* ---------- the world map ---------- */
 export class WorldMap {

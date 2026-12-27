@@ -20,6 +20,7 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 - **Zoomie Run**: a snake run downhill into a bowl, with ramps and quarter pipes that carry you round again
 - **The Bone Yard**: a big open concrete park with a fun box in the middle, ledges, rails and a wedge gap down the sides, and quarter pipes at both ends
 - **Mega Woof**: a wooden mega park. Drop in from the tower, clear the gap (or take the bridge), hit the next jump and fly off the tall wall
+- **Sunset Halfpipe**: park 9, on a beach, seen from the side like a Journey level (`LANE` in `js/park.js`, `CFG.lane`, `stepLane` in `js/skater.js`, `laneCamera` in `js/journey.js`). You only go up and down; the stick just picks tricks and Q / E or LB / RB spin. An ollie on the way up always goes off at the edge, and the closer to the edge you let go, the more swing you gain (the three bars). A bail costs half of it. Check with `tools/tests/run_lane.py`.
 - **Golden Halfpipe**: level 30 of Journey and park 8. Taller than the Halfpipe, above the clouds, and everything falls a little slower. A run starts with a mega ramp: roll in, ollie at the edge to clear the 24 m gap (rolling alone falls short; a slightly early ollie waits for the edge), and up a giant quarter pipe with the golden bone over it, then on into the halfpipe. The clock starts when you land
 
 ## Two players
@@ -100,6 +101,8 @@ Jax and Judge are always loaded. The breeds are behind the middle card, "More do
 | Pause | Esc | Start / Options | Pause button | Pause button |
 
 The Controls screen in the game lists every trick for whatever you are playing on. **Doubles:** the same direction and button again, quickly, turns a flip, grab or grind into a bigger one, and it counts as one trick (Flip and Grab in the air, Grind on a rail). **Double directions:** up up or down down, then Flip, Grab or Grind, is another six, with no meter. Down down + Grab is the McTreat Flip, a front flip that only starts with enough air. During a manual, two trick buttons in a row do another trick. In a grind, two different ones change the grind, and on top of a ramp any two change the lip trick. A Biscuit Flip or Double Biscuit and a Gravy Grab in one combo pay a secret bonus. Fill the Zoomies meter for specials.
+
+Halfpipe view (Settings): on the Halfpipe and the Golden Halfpipe the camera rises and looks down while you are in the air, so you see the ramp you land on (`CFG.camera.landing`). 'normal' turns it off.
 
 Grinding the top edge of a ramp or bowl: tip toward the ramp and you drop back in with your combo alive, tip toward the deck and you bail. Lip tricks work the same way with an up-and-down meter, where down is the ramp. Check with `tools/tests/run_edges.py`.
 
