@@ -58,7 +58,8 @@ export function measure(sk, head) { const g = sk.geometry, P = g.attributes.posi
   const eyes = L.slice(1).filter(l => l.length > 330 && l.length < 390 && most(l) === 'head').flat(), ex = eyes.length ? mean(eyes, P, 'getX') : head.x + .09, ey = eyes.length ? mean(eyes, P, 'getY') : head.y + .04, skull = body.filter(i => bone[i] === 'head' && P.getX(i) > ex - .1 && P.getX(i) < ex - .004), cx = ex - .05, ry = ey + .018;
   let topY = ry, wide = .03, chin = ey; for (const i of skull) { topY = Math.max(topY, P.getY(i)); if (P.getY(i) > ry - .004) wide = Math.max(wide, Math.abs(P.getZ(i))); } for (const i of body) if (/^(head|jaw)$/.test(bone[i]) && Math.abs(P.getX(i) - cx - .02) < .025) chin = Math.min(chin, P.getY(i));
   let a = .06, b = wide + .003, h = topY - ry + .008, k = 1; for (const i of skull) if (P.getY(i) > ry) k = Math.max(k, Math.hypot((P.getX(i) - cx) / a, (P.getY(i) - ry) / h, P.getZ(i) / b)); k = Math.min(k, 1.22) * 1.02;
-  return { cloth, fit: { x: cx - head.x, y: ry - head.y, a: a * k, b: b * k, h: h * k, chin: chin - head.y } }; }
+  const near = (re, z) => body.filter(i => re.test(bone[i]) && Math.abs(P.getZ(i)) < z), tip = Math.max(...near(/^(head|jaw)$/, .03).map(i => P.getX(i))), lips = near(/^jaw$/, .04).filter(i => P.getX(i) > tip - .06).map(i => P.getY(i)), mouth = { x: tip - head.x, y: (lips.length ? Math.max(...lips) : ey - .05) - head.y };   // the front of the mouth, for things held in it
+  return { cloth, mouth, fit: { x: cx - head.x, y: ry - head.y, a: a * k, b: b * k, h: h * k, chin: chin - head.y } }; }
 
 /* ---------- hats, around the middle of the skull. a, b, h: half length, half width and height of the head there ---------- */
 const TAU = Math.PI * 2;

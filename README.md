@@ -90,14 +90,14 @@ Jax and Judge are always loaded. The breeds are behind the middle card, "More do
 | Look around | | Right stick | | |
 | Pause | Esc | Start / Options | Pause button | Pause button |
 
-The Controls screen in the game lists every trick for whatever you are playing on. During a manual, two trick buttons in a row do another trick. In a grind, two different ones change the grind. Fill the Zoomies meter for specials.
+The Controls screen in the game lists every trick for whatever you are playing on. **Doubles:** the same direction and button again, quickly, turns a flip, grab or grind into a bigger one, and it counts as one trick (Flip and Grab in the air, Grind on a rail). **Double directions:** up up or down down, then Flip, Grab or Grind, is another six, with no meter. Down down + Grab is the McTreat Flip, a front flip that only starts with enough air. During a manual, two trick buttons in a row do another trick. In a grind, two different ones change the grind, and on top of a ramp any two change the lip trick. A Biscuit Flip or Double Biscuit and a Gravy Grab in one combo pay a secret bonus. Fill the Zoomies meter for specials.
 
 Grinding the top edge of a ramp or bowl: tip toward the ramp and you drop back in with your combo alive, tip toward the deck and you bail. Lip tricks work the same way with an up-and-down meter, where down is the ramp. Check with `tools/tests/run_edges.py`.
 
 Phones can switch between Buttons and Minimal, and change button size and see-through, in Settings. Controller pictures can be set to Xbox or PlayStation there too.
 
 ## Changing how it feels
-Speed, gravity, pop, spin, balance, scoring and camera are all in `js/config.js`. Change a number, save, refresh. Every trick name, and the points for flips, is in `js/tricks.js`.
+Speed, gravity, pop, spin, balance, scoring and camera are all in `js/config.js`. Change a number, save, refresh. Every trick name, and the points for flips, is in `js/tricks.js`: `FLIPS2`, `GRABS2` and `GRINDS2` are the doubles, `TWICE` the double directions. How each one looks is a pose in `POSES` in `js/dog.js`; bones, dirt, Zs, the tongue and the tug rope are in `SHARED` there.
 
 The pause menu has a Zoom button that brings the camera closer to your dog. Phones start on the closest view.
 

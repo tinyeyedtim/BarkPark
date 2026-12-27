@@ -3,8 +3,8 @@ import { CFG } from './config.js';
 import { dir8 } from './tricks.js';
 const coarse = matchMedia('(pointer: coarse)').matches;
 export const input = { x: 0, y: 0, jump: false, grab: false, hold: false, fast: 0, turn: 0, look: 0, touch: false, scheme: 'buttons', side: false, events: [], device: coarse ? 'touch' : 'kb', menu: false, typing: () => false, balancing: () => false, keyX: false, keyY: false, air: () => false, nearRail: () => false, canRevert: () => false, onDevice() {}, onPause() {}, onNav() {}, onAny() {} };
-const keys = new Set(), push = (type, dir) => { if (!input.menu) input.events.push({ type, dir, seq: recent() }); };
-let hist = [], lastWay = 'none'; const track = (x, y, now) => { const d = Math.hypot(x, y) < .55 ? 'none' : dirOf(x, y); if (d !== lastWay && d !== 'none') { hist.push([d, now]); if (hist.length > 2) hist.shift(); } lastWay = d; }, recent = () => hist.length === 2 && performance.now() - hist[0][1] < 800 ? [hist[0][0], hist[1][0]] : null;   // the last two directions, for specials
+let trickAt = -1e9; const keys = new Set(), push = (type, dir) => { if (input.menu) return; const seq = recent(); input.events.push({ type, dir, seq, twice: !!seq && seq[0] === seq[1] && trickAt < hist[0][1] }); if (type === 'flip' || type === 'grab' || type === 'grind') trickAt = performance.now(); };   // twice: the same direction two times with no trick button in between
+let hist = [], lastWay = 'none'; const track = (x, y, now) => { const d = Math.hypot(x, y) < .55 ? 'none' : dirOf(x, y); if (d !== lastWay && d !== 'none') { hist.push([d, now]); if (hist.length > 2) hist.shift(); } lastWay = d; }, recent = () => hist.length === 2 && performance.now() - hist[0][1] < (input.touch ? 1100 : 800) ? [hist[0][0], hist[1][0]] : null;   // the last two directions and when, for specials and double directions. A thumb gets a little longer
 const setDevice = d => { if (input.device !== d) { input.device = d; input.onDevice(d); } input.touch = d === 'touch'; };
 const dirOf = (x, y) => Math.abs(x) > Math.abs(y) ? (x < -.35 ? 'left' : x > .35 ? 'right' : 'none') : (y > .35 ? 'up' : y < -.35 ? 'down' : 'none');
 

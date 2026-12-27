@@ -54,29 +54,59 @@ with sync_playwright() as p:
         if mini: flick(*{'left': (-60, 0), 'right': (60, 0), 'down': (0, 60)}[d])
         else: face(d); wait(20); tap('flip'); face('none')
         until(f"L.includes({json.dumps(F[d]['name'])})||L.includes('*bail')||SKATE.sk.mode==='ground'"); check(F[d]['name'], d)
-    if not mini: setup('air', 11); face('left'); wait(20); tap('flip'); wait(30); tap('flip'); face('none'); wait(850); check(T['DOUBLE']['name'])
+    # the same flip twice: the double, as one trick
+    for d in T['FLIPS2']:
+        if mini and d not in ('left', 'right', 'down'): continue
+        setup('air', 12)
+        if mini: k = {'left': (-60, 0), 'right': (60, 0), 'down': (0, 60)}[d]; flick(*k); wait(30); flick(*k)
+        else: face(d); wait(20); tap('flip'); wait(30); tap('flip')
+        face('none'); wait(900); check(T['FLIPS2'][d]['name'], 'twice ' + d); L = ev('L'); n += 1; F[d]['name'] not in L or fails.append('both single and double: ' + d)
     for d in G:
         setup('air'); face(d); wait(25)
         if mini: pts[2] = (680, 230); send('touchStart'); pts[2] = (680, 170); send('touchMove'); wait(130); lift(2)
         else: tap('grab', 130)
         face('none'); wait(60); check(G[d]['name'], d)
+    for d in T['GRABS2']:
+        setup('air', 11); face(d); wait(25)
+        if mini:
+            for ms in (30, 200): pts[2] = (680, 230); send('touchStart'); pts[2] = (680, 170); send('touchMove'); wait(ms); lift(2); wait(20)
+        else: tap('grab', 40); tap('grab', 200)
+        face('none'); wait(60); check(T['GRABS2'][d]['name'], 'twice ' + d); n += 1; ev('SKATE.combo.list').count(T['GRABS2'][d]['name']) == 1 and G[d]['name'] not in ev('SKATE.combo.list') or fails.append('double grab is one trick: ' + d + str(ev('SKATE.combo.list')))
+    # the same direction twice, then the button
+    def twice(d): face(d); wait(50); face('none'); wait(50); face(d); wait(40)
+    for k in ('flip', 'grab'):
+        for d in ('up', 'down'):
+            if mini and k == 'flip': continue
+            setup('air', 13); twice(d)
+            if mini: pts[2] = (680, 230); send('touchStart'); pts[2] = (680, 170); send('touchMove'); wait(120); lift(2)
+            else: tap(k, 120)
+            face('none'); wait(850); check(T['TWICE'][k][d]['name'], f'{d} {d} + {k}')
+    # a front flip needs room: too low gives the normal grab, and nobody falls
+    if not mini: setup('air', 5); twice('down'); tap('grab', 60); face('none'); wait(60); L = ev('L'); n += 1; (G['down']['name'] in L and '*bail' not in L) or fails.append('low McTreat ' + str(L))
+    # the secret
+    if not mini: setup('air', 13); face('upleft'); wait(20); tap('flip'); wait(480); tap('grab', 40); tap('grab', 120); face('none'); wait(80); n += 1; ev("document.getElementById('pop').textContent") == T['SECRET']['name'] or fails.append('secret ' + str(ev('L')))
     for d in R:
         setup('rail')
         if d == 'slide': ev("()=>{const s=SKATE.sk;s.reset({x:-3,z:12,dx:.95,dz:-.3});s.vel.copy(s.f).multiplyScalar(9)}"); wait(170)
         else: wait(190); face(d); wait(25)
         tap('grind'); face('none'); wait(170); check(R[d]['name'], d)
     if not mini: setup('rail'); wait(200); tap('grind'); wait(220); tap('flip'); tap('grab'); wait(120); L = ev("L.filter(x=>x[0]!=='*')"); n += 1; (len(L) >= 2 and L[0] != L[1]) or fails.append('change grind ' + str(L))
+    if not mini:
+        for d in T['GRINDS2']: setup('rail'); wait(190); face(d); wait(25); tap('grind'); wait(70); tap('grind'); face('none'); wait(140); check(T['GRINDS2'][d]['name'], 'twice ' + d)
+        for d in ('up', 'down'): setup('rail'); wait(60); twice(d); tap('grind'); face('none'); wait(170); check(T['TWICE']['grind'][d]['name'], f'{d} {d} + grind')
     def manual(d):
         setup('flat'); a, b2 = ('up', 'down') if d == 'down' else ('down', 'up'); wait(30); face(a); wait(45); face(b2); wait(45); face('none'); wait(60)
-    for d in ('down', 'up'): manual(d); check(T['MANUALS'][d]['name'], d)
+    wait(700)
+    for d in ('down', 'up'): manual(d); wait(40); check(T['MANUALS'][d]['name'], d)
     if not mini:
         for k in T['FLAT']: manual('down'); x, y = k.split(','); wait(60); tap(x); tap(y); wait(80); check(T['FLAT'][k]['name'], k)
     setup('ramp'); until("SKATE.sk.mode==='air'"); until("SKATE.sk.canRevert"); 
     if what == 'buttons': wait(40); q = ev("(()=>{const e=document.getElementById('bRevert'),r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,e.classList.contains('show')]})()"); n += 1; q[2] or fails.append('revert button hidden'); SPOT['switch'] = (q[0], q[1])
     tap('ollie' if mini else 'switch'); wait(60); check(M['revert'])
     for d in T['LIPS']: setup('ramp'); until("SKATE.sk.mode==='ground'&&SKATE.sk.pos.y>2.6||SKATE.sk.mode==='air'"); face(d); wait(15); tap('grind'); face('none'); wait(120); check(T['LIPS'][d]['name'], d)
+    if not mini: setup('ramp'); until("SKATE.sk.mode==='ground'&&SKATE.sk.pos.y>2.6||SKATE.sk.mode==='air'"); tap('grind'); wait(180); tap('flip'); tap('grab'); wait(80); L = ev("L.filter(x=>x[0]!=='*')"); n += 1; len(L) > 1 or fails.append('change lip trick ' + str(L))
     wait(900); n += 1; ev("SKATE.sk.mode") != 'lip' or fails.append('lip trick never ends')
-    setup('wall'); wait(60); tap('grind'); wait(280); check(M['wallride']); tap('ollie'); wait(60); check(M['walljump'])
+    setup('wall'); wait(60); tap('grind'); wait(420); check(M['wallride']); tap('ollie'); wait(60); check(M['walljump'])
     setup('wall'); until("SKATE.sk.touched"); wait(30); tap('grind'); wait(120); check(M['wallride'], 'pressed just late')
     if not mini: setup('wall'); wait(110); tap('ollie'); wait(300); check(M['wallplant'])
     if what in ('keyboard', 'pad'):
