@@ -11,7 +11,7 @@ export const OPTIONS = { // tab, name, choices. The first choice is what you get
   art: ['board', 'Art', { stripes: 'Stripes', paw: 'Paw', bone: 'Bone', bolt: 'Lightning', flames: 'Flames', checks: 'Checks', plain: 'Plain' }],
   grip: ['board', 'Grip tape', { black: 'Black', ...Object.fromEntries(Object.entries(tints).filter(([k]) => k !== 'black')) }],
   wheels: ['board', 'Wheels', { own: 'Classic', ...tints }],
-  hat: ['wear', 'Hat', { none: 'None', cap: 'Cap', back: 'Backwards cap', beanie: 'Beanie', helmet: 'Helmet', bucket: 'Bucket hat', crown: 'Crown', duke: "Duke's helmet", halo: 'Halo' }],
+  hat: ['wear', 'Hat', { none: 'None', cap: 'Cap', back: 'Backwards cap', beanie: 'Beanie', helmet: 'Helmet', bucket: 'Bucket hat', crown: 'Crown', duke: "Duke's helmet", halo: "Athena's laurel" }],
   hatc: ['wear', 'Hat color', { own: 'Classic', ...tints }],
   band: ['wear', 'Bandana', { own: 'Classic', none: 'None', ...tints }],
   pat: ['wear', 'Pattern', { plain: 'Plain', dots: 'Dots', stripes: 'Stripes', checks: 'Checks' }],
@@ -73,7 +73,9 @@ const HATS = {
   bucket: (G, f, c, d) => { ring(G, f, 1.04, 0, .84, f.h * 1.15, c, .2); G.grid(24, 1, (u, v) => ({ p: [f.x + Math.cos(u * TAU) * f.a * .84 * v, f.y + f.h * 1.15 + (1 - v) * .004, Math.sin(u * TAU) * f.b * .84 * v], n: [0, 1, 0], u: 0, v: 0 }), c, 3); ring(G, f, 1.03, .004, 1.0, .014, d, .2); ring(G, f, 1.03, .003, 1.55, -.012, c, 1.6); ring(G, f, 1.03, .001, 1.55, -.014, d, -1.6); },
   crown: (G, f, c, d) => { const n = 9, R = .86; for (const [s, col] of [[1, c], [-1, c]]) G.grid(n * 2, 1, (u, v) => { const i = Math.round(u * n * 2), t = u * TAU, r = R + v * .1 - (s < 0 ? .05 : 0); return { p: [f.x + Math.cos(t) * f.a * r, f.y + .012 + v * (i % 2 ? .052 : .026), Math.sin(t) * f.b * r], n: [Math.cos(t) * s, 0, Math.sin(t) * s], u: 0, v: 0 }; }, col, 3); const gem = c === '#ffc21a' ? '#e8344e' : '#ffd23e'; ring(G, f, R + .03, .013, R + .03, .021, gem); for (let i = 0; i < n; i++) { const t = (i * 2 + 1) / (n * 2) * TAU; lump(G, gem, f.x + Math.cos(t) * f.a * (R + .1), f.y + .067, Math.sin(t) * f.b * (R + .1), .009, .009, .009); } } };
 HATS.duke = (G, f, c) => { HATS.helmet(G, f, c, '#8dff3a'); ring(G, f, 1.15, .012, 1.13, .02, '#8dff3a'); };
-HATS.halo = (G, f, c) => { G.add(new T.TorusGeometry(.082, .0105, 8, 30), new T.Matrix4().makeRotationX(Math.PI / 2 - .12).setPosition(f.x - .01, f.y + f.h + .06, 0), c, 3); };
+HATS.halo = (G, f, c) => { const deep = '#' + new T.Color(c).multiplyScalar(.62).getHexString(); ring(G, f, .97, .004, .97, .013, deep); ring(G, f, .94, .013, .94, .004, deep);
+  for (const side of [1, -1]) for (let i = 0; i < 8; i++) for (const s of [1, -1]) G.grid(6, 2, (u, v) => { const t = side * (3.0 - i * .37 - u * .5), w = Math.sin(Math.PI * Math.min(1, u * .94 + .06)) ** .8 * .0125, r = 1.0 + u * .13 + s * .012 * (1 - Math.abs(v - .5) * 2); return { p: [f.x + Math.cos(t) * f.a * r, f.y + .008 + u * .034 + (v - .5) * 2 * w, Math.sin(t) * f.b * r], n: [Math.cos(t) * s, .3, Math.sin(t) * s], u: 0, v: 0 }; }, i % 2 ? c : '#ffe68a', 3);
+  lump(G, '#4cc4ff', f.x + f.a * 1.06, f.y + .022, 0, .009, .013, .011); };   // Athena's crown of golden leaves
 export function hatGeo(kind, f, color) { const G = new Geo(), c = color; HATS[kind](G, f, c, contrast(c)); return G.build(); }
 export const hatColor = (g, own) => g.hatc !== 'own' ? tint(g.hatc) : { crown: '#ffc21a', halo: '#ffd23e', duke: '#6d2be0' }[g.hat] || own;
 // where the mouth and the top of the back are, on any of the dogs

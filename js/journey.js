@@ -11,7 +11,7 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), $ = id => document.ge
 /* ---------- what is kept: best score and stars for each level, and where you stand on the map ---------- */
 const KEY = 'bark-park-journey-v1'; let mem = null;
 const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* private browsing */ } if (!mem || typeof mem !== 'object' || typeof mem.levels !== 'object' || !mem.levels) mem = { at: 0, levels: {} }; return mem; }, write = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* lasts until the page closes */ } };
-export const ISLES = ['Barkside', 'Rollerdonia', 'Cloud 900'];
+export const ISLES = ['Barkside', 'Rollerdonia', 'Skatetopia'];
 export const STARS = ['No bails', 'Goal score', 'B-A-R-K'];
 export const Progress = {
   of: id => { const l = read().levels[id] || {}; return { best: +l.best || 0, by: String(l.by || ''), stars: [0, 1, 2].map(i => !!l.stars?.[i]), done: !!l.done }; },
