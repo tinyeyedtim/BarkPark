@@ -114,14 +114,14 @@ export class Skater {
     if (this.mode === 'wall') return this.wallJump(); if (this.mode === 'lip') return this.dropIn(true); if (this.mode === 'air') this.hopT = this.t; this.nollie = nollie; if (nollie && this.grounded && this.combo.last !== MOVES.nollie) this.combo.add(MOVES.nollie, CFG.score.nollie);
     const P = CFG.pop, k = clamp((this.charge < 0 ? 0 : this.charge) / P.chargeTime, 0, 1), pop = P.min + (P.max - P.min) * k; this.charge = -1;
     if (this.mode === 'grind') { const g = this.g; this.endGrind(); c.crossVectors(g.dir, UP).normalize(); this.vel.copy(g.dir).multiplyScalar(g.speed).addScaledVector(c, inp.x * 3); this.vel.y = Math.max(0, this.vel.y) + pop * .92; this.n.copy(UP); this.f.copy(g.dir); this.up.copy(UP); this.takeoff({ y: 1 }, true); return this.on('pop', { k }); }
-    if (this.mode === 'ground' && !this.side && this.n.y >= .5 && this.n.y < Math.cos(P.topFrom * D) && inp.y <= .55 && this.keepRamp(pop)) { this.popBoost = 1; return this.on('pop', { k }); }
+    if (this.mode === 'ground' && !this.side && this.n.y >= .5 && this.n.y < Math.cos(P.rampFrom * D) && this.keepRamp(pop)) { this.popBoost = 1; return this.on('pop', { k }); }
     if (this.mode === 'ground') { if (this.n.y < .5) { if (this.vel.y > 1) { this.vel.y += pop * P.vertShare; this.popBoost = 1; return this.on('pop', { k }); } this.vel.addScaledVector(this.n, pop * .5); } this.vel.y += pop; this.pos.y += .02; this.takeoff({ y: 1 }, true); return this.on('pop', { k }); }
     if (this.mode === 'air' && this.coyote > 0) { this.coyote = 0; this.vel.y += pop * (this.vert ? P.vertShare : 1); if (this.vert) this.vert.time = 2 * this.vel.y / CFG.gravity; this.popped = true; this.on('pop', { k }); }
   }
-  keepRamp(pop) { // an ollie a little too early near the top of a steep ramp would throw you over the edge onto the deck: put it into the ride up instead, so you go up and come back in. Hold up to climb out. Lower on the ramp it is a normal jump
-    const v = this.vel, p = this.pos, h = Math.hypot(v.x, v.z); if (v.y < 1 || h < .5) return false; let steep = false, y = p.y, d = 0;
-    for (let i = 1; i <= 140; i++) { ground(p.x + v.x / h * i * .05, p.z + v.z / h * i * .05, q2); if (q2.h < y - .05 || (steep && q2.ny > .95)) break; y = q2.h; d = i * .05; if (q2.ny < Math.cos(CFG.air.vertAngle * D)) steep = true; else if (q2.ny > .97) return false; }
-    const t = d / h, g = CFG.gravity; if (!steep || p.y + (v.y + pop) * t - .5 * g * t * t < y - .3) return false;
+  keepRamp(pop) { // an ollie on the way up a steep ramp would throw you against it or over the edge: put it into the ride up instead, so you go straight up from the edge and come back in, or launch out over the top if you push forward (takeoff)
+    const v = this.vel, p = this.pos, h = Math.hypot(v.x, v.z); if (v.y < .3 || h < .3) return false; let steep = false, y = p.y, d = 0;
+    for (let i = 1; i <= 140; i++) { ground(p.x + v.x / h * i * .05, p.z + v.z / h * i * .05, q2); if (q2.h < y - .05 || (steep && q2.ny > .95)) break; y = q2.h; d = i * .05; if (q2.ny < Math.cos(CFG.air.vertAngle * D)) steep = true; else if (q2.ny > Math.max(.97, this.n.y + .004)) return false; }
+    if (!steep) return false; const g = CFG.gravity;
     const s = v.length(), drop = 2 * g * CFG.slopeGravity * (y - p.y), top = Math.sqrt(Math.max(0, s * s - drop)); v.multiplyScalar(Math.sqrt((top + pop * CFG.pop.vertShare * CFG.pop.early) ** 2 + drop) / s); return true; }
   stepAir(dt, inp) {
     const v = this.vel, p = this.pos, A = CFG.air; this.airT += dt; v.y -= CFG.gravity * dt;

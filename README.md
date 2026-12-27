@@ -101,7 +101,7 @@ Jax and Judge are always loaded. The breeds are behind the middle card, "More do
 
 The Controls screen in the game lists every trick for whatever you are playing on. **Doubles:** the same direction and button again, quickly, turns a flip, grab or grind into a bigger one, and it counts as one trick (Flip and Grab in the air, Grind on a rail). **Double directions:** up up or down down, then Flip, Grab or Grind, is another six, with no meter. Down down + Grab is the McTreat Flip, a front flip that only starts with enough air. During a manual, two trick buttons in a row do another trick. In a grind, two different ones change the grind, and on top of a ramp any two change the lip trick. A Biscuit Flip or Double Biscuit and a Gravy Grab in one combo pay a secret bonus. Fill the Zoomies meter for specials.
 
-An ollie near the top of a steep ramp (from about half way up, `pop.topFrom` in `js/config.js`) goes into the ride up: you air high and come back down into the ramp. Lower down it is a normal jump. Hold up to climb out. Check with `tools/tests/run_ollie.py`.
+An ollie anywhere on the way up a ramp with a steep top (`pop.rampFrom` and `air.vertAngle` in `js/config.js`) goes into the ride up: you go straight up from the edge and come back down into the ramp. Push forward (up) and you launch out over the top instead. Check with `tools/tests/run_ollie.py`.
 
 Grinding the top edge of a ramp or bowl: tip toward the ramp and you drop back in with your combo alive, tip toward the deck and you bail. Lip tricks work the same way with an up-and-down meter, where down is the ramp. Check with `tools/tests/run_edges.py`.
 
