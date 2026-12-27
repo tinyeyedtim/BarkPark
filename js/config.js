@@ -48,7 +48,7 @@ export const CFG = {
   camera: { landing: { full: 1.6, rise: 3.2, down: 2.2, back: 1.2, in: 7, out: 5 },   // halfpipe view 'landing': how high above the edge it is fully on, how much the camera goes up and back, how far down it looks, and how fast it comes and goes
             duo: [40, 1.35],   // two players, half the height each: how wide the view is, and how far back
             fov: 64, dist: 4.5, height: 2.05, look: .9, follow: 3.6, airFollow: 1.5,
-            zooms: [['far', 1], ['close', 1.2], ['closer', 1.4], ['closest', 1.65]], zoomPhone: 3, zoomComputer: 0, zoomPipe: 1 },   // how much bigger the dog looks, and which one each device starts on. zoomPipe: the two halfpipe maps, on every device, so you see the ramp and your landing. They remember their own choice
+            zooms: [['far', 1], ['close', 1.2], ['closer', 1.4], ['closest', 1.65]], zoomPhone: 3, zoomComputer: 0, zoomPipe: 1, zoomLane: 2 },   // how much bigger the dog looks, and which one each device starts on. zoomPipe: the two halfpipe maps, on every device, so you see the ramp and your landing. They remember their own choice. zoomLane: the Sunset Halfpipe
   quality: { goodMs: 18.5, checkEvery: 1.6, levels: [ { ratio: 2, outline: true }, { ratio: 1.5, outline: true }, { ratio: 1.15, outline: true }, { ratio: .85, outline: false }, { ratio: .65, outline: false } ] }
 };
 

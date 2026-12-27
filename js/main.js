@@ -202,7 +202,7 @@ input.onNav = (d, ch) => { if (screenNow === 'duo' && input.device === 'kb' && (
 document.addEventListener('focusin', e => $$('button.sel').concat(e.target).forEach(b => b.classList?.toggle('sel', b === e.target && input.device !== 'touch')));
 
 /* ---------- chase camera ---------- */
-const zooms = { zoom: coarse ? CFG.camera.zoomPhone : CFG.camera.zoomComputer, zoomPipe: CFG.camera.zoomPipe, zoomLane: 1 }, zoomKey = () => LANE ? 'zoomLane' : CONTEST[parkId] ? 'zoomPipe' : 'zoom'; for (const k in zooms) if (CFG.camera.zooms[prefs[k]]) zooms[k] = prefs[k];   // the halfpipes have their own
+const zooms = { zoom: coarse ? CFG.camera.zoomPhone : CFG.camera.zoomComputer, zoomPipe: CFG.camera.zoomPipe, zoomLane: CFG.camera.zoomLane }, zoomKey = () => LANE ? 'zoomLane' : CONTEST[parkId] ? 'zoomPipe' : 'zoom'; for (const k in zooms) if (CFG.camera.zooms[prefs[k]]) zooms[k] = prefs[k];   // the halfpipes have their own
 let lean = 0;   // halfpipe view: 0 is the normal camera, 1 looks down at the ramp you are about to land on
 let camYaw = Math.PI, camReady = false, peek = 0; const cp = V(), look = V(), want = V(), g = {};
 function clearance(x, z) { const k = nearest(x, z, .01); ground(k.x, k.z, g); return g.h; }

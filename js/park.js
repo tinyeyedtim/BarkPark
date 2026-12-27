@@ -9,7 +9,7 @@ export let AREA = null, DROP = null, LANE = null; const spot2 = { x: 0, z: 0 };
 export const within = (x, z, m = 0) => { if (!AREA) return x >= -X + m && x <= X - m && z >= -Z + m && z <= Z - m; for (const r of AREA) if (x >= r[0] + m && x <= r[1] - m && z >= r[2] + m && z <= r[3] - m) return true; return false; };
 export function nearest(x, z, m = 0, o = spot2) { if (within(x, z, m)) { o.x = x; o.z = z; return o; } let bd = 1e9; for (const r of AREA || [[-X, X, -Z, Z]]) { const a = Math.max(r[0] + m, Math.min(r[1] - m, x)), b = Math.max(r[2] + m, Math.min(r[3] - m, z)), d = Math.hypot(a - x, b - z); if (d < bd) { bd = d; o.x = a; o.z = b; } } return o; }   // the closest place inside the park
 let PACE = null, lay = null;    // PACE: faster spots. lay: the slope that new pieces are built on
-export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: 'Halfpipe', plaza: 'Hydrant Plaza', flow: 'Zoomie Run', yard: 'The Bone Yard', mega: 'Mega Woof', gold: 'Golden Halfpipe', beach: 'Sunset Halfpipe' };
+export const PARKS = { city: 'City Park', bowl: 'Big Dog Bowl', pipe: 'Halfpipe', plaza: 'Hydrant Plaza', flow: 'Zoomie Run', yard: 'The Bone Yard', mega: 'Mega Woof', beach: 'Sunset Halfpipe', gold: 'Golden Halfpipe' };
 export const pace = (x, z) => PACE ? PACE(x, z) : 1;
 // two solid colours for the painted lines, one pair for each park that has them: warm, cool, cool
 export const LINES = { city: ['#f0702a', '#a83a2c'], bowl: ['#24457e', '#22b3a6'], plaza: ['#1f4f94', '#6fc0e8'] };
@@ -213,7 +213,7 @@ function bigBowl() {
   M.pool.copings(); rail('rail', bend([[-1, Y + .6, 22], [14, Y + .6, 18.5], [21, Y + .6, 22.5], [29, Y + .6, 22.5]]), { bent: true }); rail('rail', bend([[-3, Y + .6, -22.5], [-14, Y + .6, -22.5], [-20, Y + .6, -18.5], [-24, Y + .6, -21.5]]), { bent: true });
   LETTERS = [['B', -24.3, Y + 1.2, -5], ['A', 5, Y + 1.1, -19.6], ['R', 22, Y + 1.1, -.4], ['K', -7, Y + 1.1, 18.7]]; SPAWN = { x: 3, z: 5, dx: -.94, dz: -.34 }; MENU = { x: -16, z: -7 };
 }
-// level 30 and park 8: taller than the Halfpipe, all gold, above the clouds. Everything falls a little slower here
+// level 30 and park 9: taller than the Halfpipe, all gold, above the clouds. Everything falls a little slower here
 // The halfpipe of the finals. Its left wall goes on past the end and grows into a giant quarter pipe. A mega ramp drops in from a tower across from it: roll in, a gap, a landing, and up the wall. Turn right there and you are in the halfpipe.
 // x: 0 is the middle of the halfpipe. The mega ramp comes from the right, at z = LANE
 function goldPipe() { const tall = 22.2, gap = 24, long = 21; X = 97; Z = 41.6; rim = 34; const lo = 4.3, hi = 5.9, big = 9, W = 12.6, L = 24.6, cx = W - 2.7, lane = 34.5, w = 4.5; CFG.gravity = FALL * .86; LOOK = { back: 1.1, front: 1.1, side: hi + .5, base: 0, lot: -7 };
@@ -248,7 +248,7 @@ function halfPipe() { // 150 feet long. The middle third is taller, with smooth 
   const P = M.pipe = new Pipe({ cx, lo, hi, mid: 7.62, run: 6.2 }); P.lip(-1); P.lip(1); PACE = (x, z) => 1 + .13 * P.tall(z);   // a bit more speed under the tall walls, so you still get big air there
   LETTERS = [['B', -cx + .5, 5, -17.5], ['A', cx - .5, 6.4, -3.6], ['R', -cx + .5, 6.4, 3.6], ['K', cx - .5, 5, 17.5]]; SPAWN = { x: 0, z: 0, dx: 1, dz: 0 }; MENU = { x: 0, z: -1.6 };
 }
-// park 9: a halfpipe on the beach, seen from the side like a Journey level. The dog stays on the line z = 0. How it skates: CFG.lane and lane... in skater.js
+// park 8: a halfpipe on the beach, seen from the side like a Journey level. The dog stays on the line z = 0. How it skates: CFG.lane and lane... in skater.js
 function sunsetPipe() { X = 26; Z = 10; rim = 16; const H = 4.4, W = 13.2, cx = 10; LOOK = { back: 0, front: 0, side: 0, base: 0, lot: -.45 }; AREA = [[-W, W, -7, 3]];
   const P = M.pipe = new Pipe({ cx, lo: H, hi: H, mid: 30, run: 1, start: 7, end: 3, out: W }); P.lip(-1); P.lip(1); LANE = { top: H, edge: cx };
   LETTERS = [['B', -9.6, 5.9, 0], ['A', 9.6, 5.9, 0], ['R', -9.6, 7.9, 0], ['K', 9.6, 8.6, 0]]; SPAWN = { x: -3, z: 0, dx: 1, dz: 0 }; MENU = { x: 0, z: -.6 };
