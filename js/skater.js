@@ -11,7 +11,7 @@ export class Skater {
   constructor(dog, combo, on) { this.side = false; this.home = null; this.dog = dog; this.combo = combo; this.on = on; this.rand = Math.random; this.pos = V(); this.vel = V(); this.f = V(0, 0, -1); this.up = V(0, 1, 0); this.n = V(0, 1, 0); this.reset(); }
   reset(s = SPAWN) { FEET = undefined; this.gapX = 1e9; this.rode = false; this.road = null; ground(s.x, s.z, q); this.pos.set(s.x, q.h, s.z); this.f.set(s.dx, 0, s.dz).normalize(); this.vel.copy(this.f).multiplyScalar(3); this.up.set(0, 1, 0); this.n.set(0, 1, 0); this.mode = 'ground'; this.t = 0; this.airT = 0; this.charge = -1; this.vert = null; this.spin = 0; this.spun = 0; this.steerT = 0; this.steer = 0;
     this.flip = null; this.queue = null; this.grab = null; this.grindWant = 0; this.grindCool = 0; this.g = null; this.manual = null; this.steady(0); this.manualWant = 0; this.bailT = 0; this.squash = 0; this.stuck = 0; this.pushing = false; this.coyote = 0; this.kind = 0; this.landT = 9; this.wobble = 0;
-    this.btn = null; this.grabWant = 0; this.grabbed = this.pressed = this.twin = null; this.grabOff = false; this.special = null; this.specialT = 0; this.lip = this.wall1 = null; this.sw = false; this.combo.bonus = 1; this.rampT = 9; this.revWant = -9; this.turnT = 9; this.hopT = -9; this.nollie = false; this.plantT = 9; this.wallCool = 0; this.wallWant = 0; this.touched = null; this.over = null; this.drive = 0; this.drop = !!DROP && s.x > DROP.far; if (this.side) this.vel.set(0, 0, 0); }
+    this.btn = null; this.grabWant = 0; this.grabbed = this.pressed = this.twin = null; this.grabOff = false; this.special = null; this.specialT = 0; this.lip = this.wall1 = null; this.sw = false; this.combo.bonus = 1; this.rampT = 9; this.revWant = -9; this.turnT = 9; this.hopT = -9; this.nollie = false; this.plantT = 9; this.wallCool = 0; this.wallWant = 0; this.touched = null; this.over = null; this.drive = 0; this.dropPop = -1; this.drop = !!DROP && s.x > DROP.far; if (this.side) this.vel.set(0, 0, 0); }
   get speed() { return this.vel.length(); }
   get grounded() { return this.mode === 'ground'; }
   railNear(range) { let best = null, bd = 1e9; const p = this.pos, G = CFG.grind;
@@ -59,7 +59,7 @@ export class Skater {
     if (v.x * q.nx + v.y * q.ny > CFG.air.launchSpeed || dist > .32) return this.takeoff(inp, false);
     p.y = q.h; n.set(q.nx, q.ny, 0).normalize(); v.set(n.y * s, -n.x * s, 0); }
 
-  megaRamp() { const p = this.pos; if (this.drop && (this.mode === 'bail' || p.x < DROP.gap[0] && this.mode !== 'air')) { this.drop = false; this.on('dropped', {}); }   // landed: from here on it is a normal run
+  megaRamp() { const p = this.pos; if (this.dropPop >= 0 && (p.x < DROP.gap[1] + 1 || this.mode !== 'ground')) { this.charge = this.dropPop; this.dropPop = -1; if (this.drop && this.mode !== 'bail') this.jump({ x: 0, y: 0 }); else this.charge = -1; } if (this.drop && (this.mode === 'bail' || p.x < DROP.gap[0] && this.mode !== 'air')) { this.drop = false; this.on('dropped', {}); }   // landed: from here on it is a normal run
     if (this.mode !== 'bail' && p.x > DROP.gap[0] && p.x < DROP.gap[1] && p.y < 1) this.bail(); }
   /* ---------- on the ground ---------- */
   stepGround(dt, inp) { if (this.side) return this.sideGround(dt, inp);
@@ -73,8 +73,8 @@ export class Skater {
     else if (slope > .9 && s < cruise) { ns = Math.min(cruise, s + S.pushAccel * (1 - .55 * s / cruise) * dt); this.pushing = !this.manual && s < cruise * .97; }
     else if (slope > .9 && s > cruise) ns = s - (s - cruise) * S.drag * dt;
     if (q.kind === 'stairs') { ns *= 1 - .25 * dt; this.wobble = 1; } else this.wobble *= Math.exp(-9 * dt);
-    if (DROP) { if (this.drop) { v.z *= Math.exp(-2.5 * dt); if (this.pos.x > DROP.gap[1]) ns = Math.max(ns, DROP.speed(this.pos.y)); } else if (v.x > 0 && this.pos.x > DROP.cloud && this.pos.z > DROP.lane - 9) ns = Math.max(0, ns - DROP.push * dt); }   // rolling in: straight and fast enough for every dog. Riding back at the landing: the clouds stop you
-    ns = Math.min(ns, S.max); v.multiplyScalar(ns / s); s = ns;
+    if (DROP) { if (this.drop) { v.z *= Math.exp(-2.5 * dt); if (this.pos.x > DROP.gap[1] && this.pos.y < DROP.tall - .01) ns = DROP.speed(this.pos.y); } else if (v.x > 0 && this.pos.x > DROP.cloud && this.pos.z > DROP.lane - 9) ns = Math.max(0, ns - DROP.push * dt); }   // rolling in: straight, and the same speed for every dog, so it takes an ollie to clear the gap but any dog can. Riding back at the landing: the clouds stop you
+    ns = Math.min(ns, DROP ? Math.max(S.max, this.drop ? DROP.max : s - 9 * dt) : S.max); v.multiplyScalar(ns / s); s = ns;   // the mega ramp is faster than anything else, and that wears off after the landing
     if (s > .4) this.f.copy(v).multiplyScalar(1 / s);
     this.up.lerp(n, 1 - Math.exp(-22 * dt)).normalize();
     if (this.manual) { if (!this.balance(dt, inp.y, CFG.manual, inp.keyY)) return this.bail(); const k = this.manual?.trick; if (k && (k.t += dt) > k.T) this.manual.trick = null; if (n.y < .85) this.endManual(); }
@@ -112,7 +112,7 @@ export class Skater {
   }
   jump(inp, nollie = false) {
     if (this.mode === 'wall') return this.wallJump(); if (this.mode === 'lip') return this.dropIn(true); if (this.mode === 'air') this.hopT = this.t; this.nollie = nollie; if (nollie && this.grounded && this.combo.last !== MOVES.nollie) this.combo.add(MOVES.nollie, CFG.score.nollie);
-    const P = CFG.pop, k = clamp((this.charge < 0 ? 0 : this.charge) / P.chargeTime, 0, 1), pop = P.min + (P.max - P.min) * k; this.charge = -1;
+    const P = CFG.pop, k = clamp((this.charge < 0 ? 0 : this.charge) / P.chargeTime, 0, 1), pop = P.min + (P.max - P.min) * k; if (this.drop && this.mode === 'ground' && this.pos.x > DROP.gap[1] + 1 && this.pos.x < DROP.gap[1] + DROP.early) { this.dropPop = Math.max(0, this.charge); this.charge = -1; return; } this.charge = -1;   // mega ramp: an ollie a little early waits for the edge
     if (this.mode === 'grind') { const g = this.g; this.endGrind(); c.crossVectors(g.dir, UP).normalize(); this.vel.copy(g.dir).multiplyScalar(g.speed).addScaledVector(c, inp.x * 3); this.vel.y = Math.max(0, this.vel.y) + pop * .92; this.n.copy(UP); this.f.copy(g.dir); this.up.copy(UP); this.takeoff({ y: 1 }, true); return this.on('pop', { k }); }
     if (this.mode === 'ground') { if (this.n.y < .5) { if (this.vel.y > 1) { this.vel.y += pop * P.vertShare; this.popBoost = 1; return this.on('pop', { k }); } this.vel.addScaledVector(this.n, pop * .5); } this.vel.y += pop; this.pos.y += .02; this.takeoff({ y: 1 }, true); return this.on('pop', { k }); }
     if (this.mode === 'air' && this.coyote > 0) { this.coyote = 0; this.vel.y += pop * (this.vert ? P.vertShare : 1); if (this.vert) this.vert.time = 2 * this.vel.y / CFG.gravity; this.popped = true; this.on('pop', { k }); }
