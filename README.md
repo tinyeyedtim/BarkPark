@@ -29,7 +29,7 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 **Style** (next to Free skate) gives each dog its own board and clothes: deck, art, grip tape and wheels, and a hat, hat color, bandana and pattern. It is only looks. The choices, the shapes and the fitting are in `js/gear.js`: hats are fitted to each dog's own head (from the eyes and the top of the skull), and the bandana is the one on the model, recolored. Kept per dog in `bark-park-gear-v1`. To add a hat: a line in `HATS` and its name in `OPTIONS`. Test: `python tools/tests/run_style.py URL`.
 
 ## Goals
-Every park and every Journey level has three score goals (High Score 50,000, Crazy Score 100,000, Sick Score 150,000: in 2-minute runs and Journey) and one golden bone, high up where only a big, well timed jump gets it (5,000 points). They are ticked off for good, in `bark-park-goals-v1`. Bone spots: `BONES` in `js/park.js`, `lG` in `js/levels.js`. Test: `python tools/tests/run_goals.py URL`.
+Every park and every Journey level has three score goals (High Score 50,000, Crazy Score 100,000, Sick Score 150,000: in 2-minute runs and Journey) and one golden bone, high up where only a big, well timed jump gets it (5,000 points). In the parks it hangs in the line of a straight air: a good ollie at the top gets it with any dog, and you land back in the ramp. They are ticked off for good, in `bark-park-goals-v1`. Bone spots: `BONES` in `js/park.js`, `lG` in `js/levels.js`. Test: `python tools/tests/run_goals.py URL`.
 
 ## The story
 "The Golden Frisbee" is told as a comic in Journey mode. Scenes play before or after some levels. The comic moves: the camera goes from panel to panel, the dogs talk and skate, and the pages turn by themselves; only the last panel waits. A tap, click or the ollie button (A) goes on sooner, ← goes back, hold to skip. **Comic: still** in Settings (or on the Comic page) makes it a normal comic, where a press turns the page. A page always fits the screen: phones get the same pages in the shape of the screen. **Comic** on the Journey map holds all the pages.
@@ -91,6 +91,8 @@ Jax and Judge are always loaded. The breeds are behind the middle card, "More do
 | Pause | Esc | Start / Options | Pause button | Pause button |
 
 The Controls screen in the game lists every trick for whatever you are playing on. **Doubles:** the same direction and button again, quickly, turns a flip, grab or grind into a bigger one, and it counts as one trick (Flip and Grab in the air, Grind on a rail). **Double directions:** up up or down down, then Flip, Grab or Grind, is another six, with no meter. Down down + Grab is the McTreat Flip, a front flip that only starts with enough air. During a manual, two trick buttons in a row do another trick. In a grind, two different ones change the grind, and on top of a ramp any two change the lip trick. A Biscuit Flip or Double Biscuit and a Gravy Grab in one combo pay a secret bonus. Fill the Zoomies meter for specials.
+
+An ollie near the top of a steep ramp (from about half way up, `pop.topFrom` in `js/config.js`) goes into the ride up: you air high and come back down into the ramp. Lower down it is a normal jump. Hold up to climb out. Check with `tools/tests/run_ollie.py`.
 
 Grinding the top edge of a ramp or bowl: tip toward the ramp and you drop back in with your combo alive, tip toward the deck and you bail. Lip tricks work the same way with an up-and-down meter, where down is the ramp. Check with `tools/tests/run_edges.py`.
 

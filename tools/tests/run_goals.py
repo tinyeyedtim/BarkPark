@@ -4,9 +4,10 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1]; bad = 0; SH = os.environ.get('SHOTS')
 def ok(name, good, info=''):
     global bad; bad += not good; print(('ok   ' if good else 'FAIL ') + name + ('' if good else f'  {info}'), flush=True)
-# where to come from for each park's bone: a direction. Rides at it 160 times with a random line and pop, and counts how often it works
-AIM = '''async ([park,dir])=>{const S=SKATE,{DOGS,CFG}=await import('/js/config.js'),P=await import('/js/park.js');S.openPark(park);S.begin(true);const sk=S.sk,b=S.fx.boneAt,[dx,dz]=dir,own=sk.on;sk.on=()=>{};let s=7;const r=()=>(s=s*48271%2147483647)/2147483647,out={};const [BX,BZ]=S.bounds;
-for(const d of ['dachshund','jax']){let hit=0,n=0;sk.dog=DOGS[d];for(let k=0;k<160;k++){const D=9+r()*7,o=(r()*2-1)*2.5,x=b.x-dx*D+dz*o,z=b.z-dz*D+dx*o;if(Math.abs(x)>BX-1||Math.abs(z)>BZ-1)continue;n++;S.fx.bone.visible=true;const an=(r()*2-1)*.2,c=Math.cos(an),e=Math.sin(an);sk.reset({x,z,dx:dx*c-dz*e,dz:dx*e+dz*c});sk.vel.copy(sk.f).multiplyScalar(11.5*sk.dog.speed);const I={x:0,y:1,jump:true,events:[],hold:false,fast:0},T=.02+r()*.6;let pop=false,got=false;for(let i=0;i<384;i++){if(!pop&&sk.mode==='ground'&&sk.vel.y>3&&sk.n.y<T){I.y=0;I.events.push({type:'ollie'});pop=true;I.jump=false}if(sk.mode==='ground'&&sk.n.y<.8)I.y=0;sk.step(CFG.step,I);if(sk.mode==='bail'){got=false;break}if(S.fx.collectBone(sk.pos))got=true;if(i>200&&sk.mode==='ground')break}hit+=got}out[d]=Math.round(100*hit/n)}sk.on=own;return out}'''
+# where to come from for each park's bone: a direction. Rides straight at it from several distances without pushing forward: with no ollie, a good one near the top, and a small one. Counts [rides, bones, landed on the deck or bailed]
+AIM = '''async ([park,dir])=>{const S=SKATE,{DOGS,CFG}=await import(new URL('js/config.js',location.href).href),P=await import(new URL('js/park.js',location.href).href);S.openPark(park);S.begin(true);const sk=S.sk,b=S.fx.boneAt,[dx,dz]=dir,own=sk.on;sk.on=()=>{};const out={};
+let edge=b.y;for(let k=0;k<4;k+=.1){const h=P.heightAt(b.x+dx*k,b.z+dz*k);if(h>b.y-1)break;edge=Math.max(k?edge:0,h)}   // how high the deck is
+for(const d of ['dachshund','jax']){sk.dog=DOGS[d];for(const [name,T,ch] of [['none',0,0],['good',.4,.55],['early',.62,.55],['small',.4,.1]]){const r=[0,0,0];for(let D=8;D<=11;D+=.5)for(const o of [-.8,0,.8]){S.fx.bone.visible=true;sk.reset({x:b.x-dx*D+dz*o,z:b.z-dz*D+dx*o,dx,dz});sk.vel.copy(sk.f).multiplyScalar(11.5*sk.dog.speed);const I={x:0,y:0,jump:false,events:[],hold:false,fast:0};let pop=!T,got=false,air=false;r[0]++;for(let i=0;i<480;i++){I.jump=!pop&&sk.mode==='ground';if(!pop&&sk.mode==='ground'&&sk.vel.y>2&&sk.n.y<T){pop=true;I.jump=false;sk.charge=ch;I.events.push({type:'ollie'})}sk.step(CFG.step,I);if(S.fx.collectBone(sk.pos))got=true;if(sk.mode==='bail'){r[2]++;break}if(sk.mode==='air'&&sk.vert)air=true;else if(air&&sk.mode==='ground'){if(P.heightAt(sk.pos.x,sk.pos.z)>edge-.15)r[2]++;break}}r[1]+=got}out[d+' '+name]=r}}sk.on=own;return out}'''
 DIR = {'city': [0, -1], 'bowl': [0, -1], 'pipe': [-1, 0], 'plaza': [-1, 0], 'flow': [-1, 0], 'yard': [1, 0], 'mega': [1, 0], 'gold': [-1, 0]}
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio'])
@@ -16,7 +17,7 @@ with sync_playwright() as p:
         g.goto(url + '?q=0'); g.wait_for_function('!!window.SKATE', timeout=20000); return g
     pg = page(); ev = pg.evaluate
     for k, d in DIR.items():
-        r = ev(AIM, [k, d]); ok(f'{k}: the bone is hard but not impossible with the slowest and fastest dog {r}', all(1 <= v <= 35 for v in r.values()), r)
+        r = ev(AIM, [k, d]); ok(f'{k}: a good ollie at the top gets the bone, no ollie never does, and you land back in the ramp', all((v[1] >= .8 * v[0] if 'good' in n else v[1] == 0 if 'none' in n else True) and not v[2] for n, v in r.items()), r); print('       ', r)
     ok('trying it out saves nothing', ev("!localStorage.getItem('bark-park-goals-v1')"))
     # taking it, in a park
     take = "()=>{const S=SKATE,b=S.fx.boneAt;S.sk.pos.set(b.x,b.y-.5,b.z);S.sk.mode='air';S.sk.vel.set(0,0,0);S.tick(S.cfg.step)}"

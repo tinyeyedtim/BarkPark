@@ -316,8 +316,8 @@ function mega() { // a wooden mega park: drop in from a tower, clear the big gap
 }
 const BUILD = { city, bowl: bigBowl, pipe: halfPipe, gold: goldPipe, plaza, flow, yard, mega };
 // Journey courses and the world map are parks too. They live in levels.js and scenery.js and sign up here.
-// The golden bone of each park: high over a ramp, where only a big, well timed air gets it with any dog
-const BONES = { city: [12, 9, -22.8], bowl: [-9.6, 6, -13.2], pipe: [-9.4, 9.7, -4.8], gold: [-11.6, 11.6, -5], plaza: [-34.6, 10.1, -10.8], flow: [-37, 13.6, 1.2], yard: [37, 9.2, 15.6], mega: [41, 11, -2.4] };
+// The golden bone of each park: high over a ramp, right in the line of a straight air. Any dog gets it with a well timed ollie and comes back down into the ramp, none without an ollie, and nobody has to push out over the deck
+const BONES = { city: [12, 6.95, -21.1], bowl: [-18.3, 7.45, -13.5], pipe: [-7.1, 8.9, -4.8], gold: [-9.1, 10.4, -5], plaza: [-33.6, 8.45, -10.8], flow: [-35.8, 13.1, -11], yard: [35.6, 7.05, 15.6], mega: [39.5, 8.55, -2.4] };
 export const addPark = (id, fn) => { BUILD[id] = fn; };
 export function setPark(o) { X = o.X; Z = o.Z; rim = o.rim ?? 9; LOOK = { back: 0, front: 0, side: 0, base: 0, lot: -4, ...o.look }; LETTERS = o.letters || LETTERS; BONE = o.bone || null; SPAWN = o.spawn; MENU = o.menu || { x: SPAWN.x, z: 0 }; }
 let INDEX = null; const CUT = 8;   // a long course is cut into short stretches, so finding the ground only looks at the pieces close by

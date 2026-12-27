@@ -111,9 +111,15 @@ export class Skater {
     if (this.mode === 'wall') return this.wallJump(); if (this.mode === 'lip') return this.dropIn(true); if (this.mode === 'air') this.hopT = this.t; this.nollie = nollie; if (nollie && this.grounded && this.combo.last !== MOVES.nollie) this.combo.add(MOVES.nollie, CFG.score.nollie);
     const P = CFG.pop, k = clamp((this.charge < 0 ? 0 : this.charge) / P.chargeTime, 0, 1), pop = P.min + (P.max - P.min) * k; this.charge = -1;
     if (this.mode === 'grind') { const g = this.g; this.endGrind(); c.crossVectors(g.dir, UP).normalize(); this.vel.copy(g.dir).multiplyScalar(g.speed).addScaledVector(c, inp.x * 3); this.vel.y = Math.max(0, this.vel.y) + pop * .92; this.n.copy(UP); this.f.copy(g.dir); this.up.copy(UP); this.takeoff({ y: 1 }, true); return this.on('pop', { k }); }
+    if (this.mode === 'ground' && !this.side && this.n.y >= .5 && this.n.y < Math.cos(P.topFrom * D) && inp.y <= .55 && this.keepRamp(pop)) { this.popBoost = 1; return this.on('pop', { k }); }
     if (this.mode === 'ground') { if (this.n.y < .5) { if (this.vel.y > 1) { this.vel.y += pop * P.vertShare; this.popBoost = 1; return this.on('pop', { k }); } this.vel.addScaledVector(this.n, pop * .5); } this.vel.y += pop; this.pos.y += .02; this.takeoff({ y: 1 }, true); return this.on('pop', { k }); }
     if (this.mode === 'air' && this.coyote > 0) { this.coyote = 0; this.vel.y += pop * (this.vert ? P.vertShare : 1); if (this.vert) this.vert.time = 2 * this.vel.y / CFG.gravity; this.popped = true; this.on('pop', { k }); }
   }
+  keepRamp(pop) { // an ollie a little too early near the top of a steep ramp would throw you over the edge onto the deck: put it into the ride up instead, so you go up and come back in. Hold up to climb out. Lower on the ramp it is a normal jump
+    const v = this.vel, p = this.pos, h = Math.hypot(v.x, v.z); if (v.y < 1 || h < .5) return false; let steep = false, y = p.y, d = 0;
+    for (let i = 1; i <= 140; i++) { ground(p.x + v.x / h * i * .05, p.z + v.z / h * i * .05, q2); if (q2.h < y - .05 || (steep && q2.ny > .95)) break; y = q2.h; d = i * .05; if (q2.ny < Math.cos(CFG.air.vertAngle * D)) steep = true; else if (q2.ny > .97) return false; }
+    const t = d / h, g = CFG.gravity; if (!steep || p.y + (v.y + pop) * t - .5 * g * t * t < y - .3) return false;
+    const s = v.length(), drop = 2 * g * CFG.slopeGravity * (y - p.y), top = Math.sqrt(Math.max(0, s * s - drop)); v.multiplyScalar(Math.sqrt((top + pop * CFG.pop.vertShare * CFG.pop.early) ** 2 + drop) / s); return true; }
   stepAir(dt, inp) {
     const v = this.vel, p = this.pos, A = CFG.air; this.airT += dt; v.y -= CFG.gravity * dt;
     // spin
@@ -127,8 +133,8 @@ export class Skater {
     // tilt toward whatever we are about to land on
     if (!this.vert) { let t = .08, best = null; for (let i = 0; i < 6; i++, t += .09) { const x = p.x + v.x * t, z = p.z + v.z * t, y = p.y + v.y * t - .5 * CFG.gravity * t * t; ground(x, z, q2); if (y <= q2.h && (q2.h - y) * q2.ny < 1) { best = q2; break; } } a.copy(UP); if (best) a.set(best.nx, best.ny, best.nz); this.tilt(a, 1 - Math.exp(-(best ? 9 : 3) * dt)); }
     else { ground(p.x, p.z, q2); if (q2.ny > .95 && q2.h > this.vert.y - .15) { // drifted over the deck (curved lips): guide back over the ramp
-        c.set(0, 0, 0); for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, dx = Math.cos(t), dz = Math.sin(t); ground(p.x + dx * .7, p.z + dz * .7, q2); if (q2.h < this.vert.y - .2) { c.x += dx; c.z += dz; } }
-        if (c.lengthSq() > .01) { c.normalize(); const o = v.x * c.x + v.z * c.z; if (o < .5) { v.x += c.x * (.5 - o); v.z += c.z * (.5 - o); } p.x += c.x * 1.6 * dt; p.z += c.z * 1.6 * dt; a.set(c.x, .22, c.z).normalize(); this.tilt(a, 1 - Math.exp(-9 * dt)); } } }
+        c.set(0, 0, 0); for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, dx = Math.cos(t), dz = Math.sin(t); for (const r of [.7, 1.5]) { ground(p.x + dx * r, p.z + dz * r, q2); if (q2.h < this.vert.y - .2) { c.x += dx; c.z += dz; } } }
+        if (c.lengthSq() > .01) { c.normalize(); const o = v.x * c.x + v.z * c.z; if (o < 1.5) { v.x += c.x * (1.5 - o); v.z += c.z * (1.5 - o); } const k = v.y < 0 ? 6 : 3; p.x += c.x * k * dt; p.z += c.z * k * dt; a.set(c.x, .22, c.z).normalize(); this.tilt(a, 1 - Math.exp(-9 * dt)); } } }
     // tricks
     if (this.queue && !this.flip && !this.grab) { const w = this.queue.twice, d = FLIPS[this.queue.dir] ? this.queue.dir : 'none'; this.startFlip(w && this.airLeft() > this.flipTime(w) * (CFG.tricks.finishAt + .08) ? w : { ...FLIPS[d], dir: d === 'none' ? 'left' : d }); this.queue = null; }
     if (this.flip) { const f = this.flip, was = f.t; f.t += dt; if (f.turn) { const ez = x => x * x * (3 - 2 * x), x = Math.min(1, f.t / f.T); this.f.applyQuaternion(qt.setFromAxisAngle(this.up, -f.turn * (ez(x) - ez(was / f.T)) * D)); } if (f.t >= f.T) this.landFlip(); }

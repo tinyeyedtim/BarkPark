@@ -6,8 +6,8 @@ export const CFG = {
 
   speed: { cruise: 11.5, pushAccel: 9, fastBoost: 1.18, brakeTo: 3.5, brakeForce: 14, drag: .35, max: 21, afterBail: 6 },
   turn: { rate: 135, brakeRate: 200, lean: 24 },
-  pop: { min: 5.6, max: 9.4, chargeTime: .55, vertShare: .5, coyote: .14 },
-  air: { spin: 400, fast: 1.5, over: 3.4, spinDelay: .11, alignRate: 260, launchSpeed: 2.2, vertAngle: 65, maxLandAngle: 62 },
+  pop: { min: 5.6, max: 9.4, chargeTime: .55, vertShare: .5, topFrom: 48, early: .85, coyote: .14 },   // vertShare: how much of an ollie goes into a ramp air. topFrom: from this steepness on (degrees) an ollie counts as at the top and brings you back into the ramp. early: a pop just under the top gives this much of a well timed one
+  air: { spin: 400, fast: 1.5, over: 3.4, spinDelay: .11, alignRate: 260, launchSpeed: 2.2, vertAngle: 63, maxLandAngle: 62 },
   tricks: { flipTime: .42, finishAt: .6, buffer: .28, pairTime: .55, again: .5, minAgain: .32 },   // pairTime: longest gap between the two buttons of a two-button trick. again: how soon the second press of a double grab or grind must come. minAgain: a double grab lasts at least this long
   grind: { snap: 1.7, snapTouch: 2.5, below: 1.0, above: 1.7, minSpeed: 7, buffer: .4, exitHop: 2.4, dropIn: 2.5, control: 2.3, drift: .8, grow: .17 },   // snap: how far a rail can grab you (snapTouch on phones). dropIn: push into the ramp when you tip that way on its edge
   manual: { window: .5, landWindow: .6, control: 2.3, drift: .75, grow: .16, flatTime: 1.5 },   // window: longest gap between up and down; landWindow: how early before landing it still counts
