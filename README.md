@@ -32,10 +32,10 @@ Pick one on the same screen as your dog. Each has its own high scores and B-A-R-
 Every park and every Journey level has three score goals (High Score 50,000, Crazy Score 100,000, Sick Score 150,000: in 2-minute runs and Journey) and one golden bone, high up where only a big, well timed jump gets it (5,000 points). They are ticked off for good, in `bark-park-goals-v1`. Bone spots: `BONES` in `js/park.js`, `lG` in `js/levels.js`. Test: `python tools/tests/run_goals.py URL`.
 
 ## The story
-"The Golden Frisbee" is told as a comic in Journey mode. Scenes play before or after some levels. The panels of a page come up by themselves; tap, click or press the ollie button (A) to turn the page, ← for the page before, hold to skip. A page always fits the screen: phones get the same pages in the shape of the screen. **Comic** on the Journey map holds all the pages.
+"The Golden Frisbee" is told as a comic in Journey mode. Scenes play before or after some levels. The comic moves: the camera goes from panel to panel, the dogs talk and skate, and the pages turn by themselves; only the last panel waits. A tap, click or the ollie button (A) goes on sooner, ← goes back, hold to skip. **Comic: still** in Settings (or on the Comic page) makes it a normal comic, where a press turns the page. A page always fits the screen: phones get the same pages in the shape of the screen. **Comic** on the Journey map holds all the pages.
 - `js/story.js` has every word, every picture and when each scene plays. Change the text there: bubbles grow with it and move out of the way of faces by themselves. `STORY.testing` opens every level and plays the scenes every time.
-- `js/toons.js` draws the dogs, `js/sets.js` the backgrounds and props, `js/comic.js` is the book. `python tools/shoot_comic.py URL [name]` takes the pictures of parks and levels behind the scenes (`assets/comic`).
-- `python tools/tests/run_story.py URL [phone|desk|flow|words]` reads through it.
+- `js/toons.js` draws the dogs, `js/sets.js` the backgrounds and props, `js/comic.js` is the book, `js/moving.js` makes the panels move. `python tools/shoot_comic.py URL [name]` takes the pictures of parks and levels behind the scenes (`assets/comic`).
+- `python tools/tests/run_story.py URL [phone|desk|moving|moving-desk|flow|finale|words]` reads through it.
 
 ## The King's crew
 Levels 5, 8, 10, 14, 17, 20 and 25 have enemies. In a level's `run` they are the words `pup`, `conga`, `guard` and `wheel`; each needs about 10 metres of flat ground on both sides. They always meet the player at the same spot, so a jump works the same every time. A dog who clears one in the air gets a few points.

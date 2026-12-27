@@ -1,4 +1,4 @@
-"""The comic. python tools/tests/run_story.py URL [phone|desk|flow|words]"""
+"""The comic. python tools/tests/run_story.py URL [phone|desk|moving|moving-desk|flow|finale|words]. All but moving read the still comic"""
 import sys, os
 from playwright.sync_api import sync_playwright
 url = sys.argv[1]; what = sys.argv[2] if len(sys.argv) > 2 else 'all'; out = os.environ.get('SHOTS'); bad = 0
@@ -8,6 +8,9 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome', headless=True, args=['--use-angle=d3d11', '--enable-gpu', '--mute-audio'])
     def page(w, h, touch, **k):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, **k); g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e)[:200])); g.goto(url + '?q=0'); g.wait_for_function('!!window.SKATE', timeout=20000); g.shot = lambda n: out and g.screenshot(path=f'{out}/{n}.png'); return g
+    page_ = page
+    def page(*a, **k):
+        g = page_(*a, **k); g.evaluate("SKATE.change('comic','still')"); return g
     READY = "SKATE.comic.on&&!SKATE.comic.busy&&performance.now()-SKATE.comic.t0>1500"; at = lambda g: g.evaluate("[SKATE.comic.pi,SKATE.comic.ni].join()")
     if what in ('all', 'phone', 'desk'):
         for name, w, h, touch in [q for q in (('phone', 844, 390, True), ('desk', 1280, 800, False)) if what in ('all', q[0])]:
@@ -19,6 +22,16 @@ with sync_playwright() as p:
             g.wait_for_function(READY); g.evaluate("SKATE.comic.ni<SKATE.comic.pages.at(-1).length-1") and tap(); g.wait_for_function(FULL)
             g.wait_for_function(READY); g.shot(f'{name}_last'); tap(); g.wait_for_function("!SKATE.comic.on"); g.wait_for_timeout(200); ok(f'{name}: the last panel becomes the level', g.evaluate("SKATE.state") == 'play' and g.evaluate("SKATE.park") == 'j1' and g.evaluate("SKATE.sk.pos.x-SKATE.course.start") < 12, g.evaluate("[SKATE.state,SKATE.park]")); g.wait_for_timeout(1200); ok(f'{name}: the last tap is not an ollie', g.evaluate("SKATE.combo.score") == 0)
             small = g.evaluate("async()=>{const c=SKATE.comic,out=[];const {SCENES}=await import('./js/story.js');for(const id in SCENES){c.play(id);for(const [i,pg] of c.pages.entries())for(const [n,p] of pg.entries()){const k=c.fit*Math.min(...(p.say||[]).map(s=>s[4]?.size||38),99);if(k<15)out.push([id,i,n,Math.round(k)])}c.stop()}return out}"); ok(f'{name}: the words are always big enough', not small, small); ok(f'{name}: no errors', not g.errs, g.errs[:3])
+    if what in ('all', 'moving', 'moving-desk'):
+        for w, h, touch in [q for q in ((844, 390, True), (1280, 800, False)) if what in ('all', 'moving' if q[2] else 'moving-desk')]:
+            g = page_(w, h, touch); ev = g.evaluate; n = f'{w}x{h}: '; tap = (lambda: g.touchscreen.tap(w * .5, h * .4)) if touch else (lambda: g.keyboard.press('Space')); ok(n + 'the comic moves unless you say otherwise', ev("SKATE.comic.moves")); ev("SKATE.openMap(13)"); g.click('#mapPlay'); g.wait_for_function("SKATE.comic.on&&SKATE.comic.began", timeout=9000); ok(n + 'the scene before level 14', ev("SKATE.comic.id") == 'halt')
+            ev("()=>{const c=SKATE.comic;window.log=[];let was=performance.now();window.gaps=[];const f=()=>{if(!c.on)return;const n=performance.now();gaps.push(n-was);was=n;const k=c.pi+'.'+c.ni;if(log.at(-1)!==k)log.push(k);requestAnimationFrame(f)};f()}")
+            g.wait_for_function("SKATE.comic.pi===SKATE.comic.pages.length-1&&SKATE.comic.ni===SKATE.comic.pages.at(-1).length-1&&document.querySelector('#comicNum').textContent.includes('go on')", timeout=60000); want = ev("SKATE.comic.pages.flatMap((p,i)=>p.map((_,j)=>i+'.'+j))"); ok(n + 'every panel plays by itself, in order, and the last one waits', ev("log") == want, ev("log")); g.shot(f'moving_{w}')
+            G = sorted(ev("gaps")); ok(n + 'it runs smoothly', G[len(G) // 2] < 20 and G[int(len(G) * .98)] < 60, (G[len(G) // 2], G[int(len(G) * .98)], G[-1])); g.click('#comicBack'); g.wait_for_timeout(700); ok(n + 'back: the panel before', at(g).replace(',', '.') == want[-2], at(g)); g.wait_for_function("SKATE.comic.pi===SKATE.comic.pages.length-1&&SKATE.comic.began"); left = 0
+            while ev("SKATE.comic.on") and left < 60: tap(); g.wait_for_timeout(230); left += 1
+            ok(n + 'presses go to the next words, and then into the level', ev("SKATE.state") == 'play' and ev("SKATE.park") == 'j14', ev("[SKATE.state,SKATE.park]")); ok(n + 'the pictures were thrown away', ev("Object.keys(SKATE.comic.done).length") == 0); ok(n + 'no errors', not g.errs, g.errs[:3])
+        g = page_(844, 390, True); ev = g.evaluate; ev("SKATE.show('settings')"); g.click('#settings [data-act=comicKind]'); ok('the settings make it still', 'still' in g.inner_text('#settings [data-act=comicKind]') and not ev("SKATE.comic.moves")); g.reload(); g.wait_for_function('!!window.SKATE'); ok('and that is kept', not ev("SKATE.comic.moves"))
+        ev("SKATE.change('comic','moving')"); ev("()=>{SKATE.comic.play('ferry')}"); g.wait_for_function("SKATE.comic.began"); g.set_viewport_size({'width': 667, 'height': 375}); g.wait_for_timeout(200); g.wait_for_function("SKATE.comic.began"); ok('another screen size in the middle of a scene', ev("SKATE.comic.vw") == 667 and not g.errs, g.errs[:3]); ev("SKATE.comic.stop()")
     if what in ('all', 'flow'):
         g = page(844, 390, True); g.evaluate("SKATE.openMap(9)"); ok('every level is open for testing', g.evaluate("[...document.querySelectorAll('#spots .locked')].length") == 0); g.click('#mapPlay'); g.wait_for_timeout(200); g.wait_for_function(READY); ok('Duke talks before level 10', g.evaluate("SKATE.comic.id") == 'champion'); g.click('#comicSkip'); g.wait_for_function("SKATE.state=='play'")
         end = "()=>{SKATE.sk.pos.x=SKATE.course.finish+1;SKATE.sk.pos.y=SKATE.course.low(SKATE.sk.pos.x);SKATE.sk.pos.z=0}"; g.evaluate(end); g.wait_for_function("SKATE.comic.on", timeout=9000); ok('the scene after level 10', g.evaluate("SKATE.comic.id") == 'duke'); g.wait_for_timeout(700); g.shot('after10'); g.evaluate("SKATE.comic.skip()"); g.wait_for_function("document.body.dataset.screen=='done'"); ok('then the score', g.is_visible('#doneNext'))

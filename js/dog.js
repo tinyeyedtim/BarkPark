@@ -85,7 +85,7 @@ export class DogView {
     const low = this.low = d.star ? 1 : clamp(this.b.pelvis.p.y / .33, .4, 1); this.mid = .27 * low; this.dip = low < .75 ? low * .6 : low;   // short legs: turn round a lower middle and crouch less
     this.s = { crouch: 0, tuck: 0, lean: 0, pitch: 0, yaw: 0, look: 0, push: 0, slide: 0, grab: 0, stand: 1 }; this.time = Math.random() * 9; this.pushT = 0; this.q = new T.Quaternion(); this.first = true; this.extra = {}; }
   // put on what was picked in the Style screen. Only what changed is made again
-  dress(g) { const d = this.d, was = this.worn || {}, diff = (...k) => k.some(q => g[q] !== was[q]); this.worn = { ...g }; if (diff('deck', 'art', 'grip', 'wheels')) this.deck.set(boardGeo(d, g)); if (diff('hat', 'hatc')) { this.hat.m.visible = g.hat !== 'none'; if (g.hat !== 'none') this.hat.set(hatGeo(g.hat, this.fit, hatColor(g, d.color))); } if (diff('extra') && g.extra && g.extra !== 'none') this.more.set(extraGeo(g.extra, this.spots)); if (diff('band', 'pat')) this.cloth.wear(g.band, g.pat, d.color); }
+  dress(g) { const d = this.d, was = this.worn || {}, diff = (...k) => k.some(q => g[q] !== was[q]); this.worn = { ...g }; if (diff('deck', 'art', 'grip', 'wheels')) this.deck.set(boardGeo(d, g)); if (diff('hat', 'hatc')) { this.hat.m.visible = g.hat !== 'none'; if (g.hat !== 'none') this.hat.set(hatGeo(g.hat, this.fit, hatColor(g, d.color))); } if (diff('extra') && g.extra && g.extra !== 'none') this.more.set(extraGeo(g.extra, this.spots)); if (diff('band', 'pat')) this.cloth.wear(g.band, g.pat, d.band || d.color, d.band); }
   outline(on) { this.hulls.forEach(h => { h.visible = on; }); }
 
   // pose from the skater state; pos / f / up are already smoothed between physics steps

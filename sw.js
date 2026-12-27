@@ -43,6 +43,7 @@ const FILES = [
   'js/builder.js',
   'js/combo.js',
   'js/comic.js',
+  'js/moving.js',
   'js/config.js',
   'js/dog.js',
   'js/duo.js',
