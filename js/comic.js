@@ -1,6 +1,5 @@
 // The comic book: shows the scenes from story.js as pages with panels. A page always fits the screen. On a phone the same pages are laid out in the shape of the screen, with the words big enough to read. Held upright there is room for one panel at a time.
 import { DOGS } from './config.js';
-import { Gear } from './gear.js';
 import { CAST, INK, CREAM, NEON, GOLD, canvas, path, soft, ink, dog, face, bubble } from './toons.js';
 import { backdrop, PROPS, forget } from './sets.js';
 import { SCENES, W, H } from './story.js';
@@ -8,8 +7,9 @@ import { bring } from './moving.js';
 const $ = id => document.getElementById(id), ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, clamp = v => Math.max(0, Math.min(1, v)), PAPER = '#fffdf6', M = 130;
 const HEAD = { ride: [.44, -.46], tuck: [.4, -.38], stand: [.46, -.48], proud: [.3, -.72], leap: [.58, -.42], sit: [.12, -.6], point: [.08, -.62], skate: [.46, -.56], fall: [.44, .3], split: [.1, -.36], swing: [.16, -.76], lie: [.42, -.16], run: [.54, -.42], belly: [.44, -.36], legend: [.4, -.62] };
 const poly = q => Array.isArray(q[0]) ? q : [[q[0], q[1]], [q[0] + q[2], q[1]], [q[0] + q[2], q[1] + q[3]], [q[0], q[1] + q[3]]], box = P => { const X = P.map(p => p[0]), Y = P.map(p => p[1]), a = Math.min(...X), b = Math.min(...Y); return [a, b, Math.max(...X) - a, Math.max(...Y) - b]; };
-const BOARDS = { royal: { own: '#7a35d9', own2: '#7dff5a' }, old: { own: '#b5714a', own2: '#d9d2c0', old: true }, loan: { plank: true }, gold: { gold: true } };
-const boardOf = (who, b) => b === 'jax' ? boardOf('jax', 'mine') : b === 'worn' ? { ...boardOf(who, 'mine'), worn: true } : BOARDS[b] || BOARDS[Gear.of(who).deck] || { ...Gear.of(who), own: DOGS[who]?.color, own2: DOGS[who]?.color2 };   // the board that was picked in the Style screen
+const BOARDS = { royal: { own: '#7a35d9', own2: '#7dff5a' }, old: { own: '#b5714a', own2: '#d9d2c0', old: true }, loan: { plank: true }, gold: { gold: true, wheel: '#2f7fe0' },
+  jax: { own: '#e8344e', own2: '#ffd23e' }, judge: { own: '#2f7fe0', own2: '#8fd8ff', scratch: true } };   // in the story Jax always rides red, and Judge the same old board painted blue
+const boardOf = (who, b) => b === 'worn' ? { ...BOARDS.judge, worn: true } : BOARDS[b] || BOARDS[who] || BOARDS.jax;
 
 /* ---------- words ---------- */
 const FONT = 'Sedgwick', LINE = 1.06;
@@ -111,5 +111,5 @@ export class Comic {
 const order = ([, s]) => (s.level || 99) * 10 + (['glow', 'duke', 'sail', 'king', 'heaven'].some(k => SCENES[k] === s) ? 1 : s === SCENES.credits ? 2 : 0) - (s === SCENES.cover ? 999 : 0);
 export const sceneList = Object.entries(SCENES).sort((a, b) => order(a) - order(b));
 /* ---------- which scenes were seen ---------- */
-const KEY = 'bark-park-story-v1'; let mem; const read = () => { if (!mem) { try { mem = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* private browsing */ } if (!mem || typeof mem.seen !== 'object' || !mem.seen) mem = { seen: {} }; } return mem; };
+const KEY = 'bark-park-story-v2'; let mem; const read = () => { if (!mem) { try { mem = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* private browsing */ } if (!mem || typeof mem.seen !== 'object' || !mem.seen) mem = { seen: {} }; } return mem; };
 export const Story = { seen: id => !!read().seen[id], see(id) { read().seen[id] = 1; try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* lasts until the page closes */ } } };
