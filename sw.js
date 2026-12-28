@@ -55,6 +55,13 @@ const FILES = [
   'assets/rivals/labrador.webp',
   'assets/rivals/pomeranian.webp',
   'assets/rivals/shepherd.webp',
+  'assets/sounds/beagle1.mp3',
+  'assets/sounds/beagle2.mp3',
+  'assets/sounds/big1.mp3',
+  'assets/sounds/deep1.mp3',
+  'assets/sounds/grunt.mp3',
+  'assets/sounds/sled1.mp3',
+  'assets/sounds/whine.mp3',
   'css/style.css',
   'fonts/bowlby.woff2',
   'fonts/sedgwick.woff2',
@@ -82,6 +89,7 @@ const FILES = [
   'js/scores.js',
   'js/sets.js',
   'js/skater.js',
+  'js/songs.js',
   'js/story.js',
   'js/toons.js',
   'js/tricks.js',
@@ -95,6 +103,6 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(Promise.
 // All my games share one address, so only this game's old copies are cleared.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('bark-park-') && n !== CACHE).map(n => caches.delete(n))))));
 self.addEventListener('fetch', e => {
-  const q = e.request; if (q.method !== 'GET' || !q.url.startsWith(self.registration.scope)) return;
+  const q = e.request; if (q.method !== 'GET' || !q.url.startsWith(self.registration.scope) || q.url.includes('/assets/music/')) return;   // songs are big and are asked for in pieces: never kept. Without internet the game plays its own small beat
   e.respondWith(fetch(q).then(r => { e.waitUntil(keep(q.url, r.clone()).catch(() => {})); return r; }, async err => { const r = await caches.match(q.url.split(/[?#]/)[0], { cacheName: CACHE }); if (r) return r; throw err; }));
 });

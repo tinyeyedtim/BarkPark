@@ -37,7 +37,7 @@ export class Duo {
   setup(now) { for (const p of this.look(now)) { let s = this.slots.findIndex(q => q.pad === p.i);
       if (s < 0) { if (p.any) { s = this.slots.findIndex(q => !this.has(q)); if (s >= 0) { this.slots[s].pad = p.i; this.slots[s].ready = false; this.sound.ui(); this.draw(); } } continue; }
       const me = this.slots[s]; if (p.hit(1)) { this.sound.ui(); if (!me.ready) return this.quit(); me.ready = false; this.draw(); continue; } if (me.ready) continue;
-      if (p.hit(0)) { me.ready = true; this.sound.bark(1, DOGS[KEYS[me.dog]].bark); this.draw(); if (this.slots.every(q => q.ready && this.has(q))) return this.trip ? this.start() : this.choose(); }
+      if (p.hit(0)) { me.ready = true; this.sound.bark(1, DOGS[KEYS[me.dog]].bark, true); this.draw(); if (this.slots.every(q => q.ready && this.has(q))) return this.trip ? this.start() : this.choose(); }
       else if (p.hit(2)) { if (s) continue; /* player 1 picks the mode and the map */ this.mode = this.modes[clamp(this.modes.indexOf(this.mode) + 1, 2)]; this.changed(); } else if (p.go === 'left' || p.go === 'right') { me.dog = clamp(me.dog + (p.go === 'left' ? -1 : 1), KEYS.length); this.sound.ui(); this.draw(); }
       else if (p.go && !s && this.trip) { const L = this.levels; this.level = L[clamp(L.indexOf(this.level) + (p.go === 'up' ? -1 : 1), L.length)]; this.changed(); } }
     let lost = false; for (const q of this.slots) if (q.pad >= 0 && !this.has(q)) { q.pad = -1; q.ready = false; lost = true; } if (lost || this.count !== this.found) this.draw(); }
