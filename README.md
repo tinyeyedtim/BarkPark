@@ -63,7 +63,7 @@ Thirty levels on three islands: 29 long side-on ones, and level 30, a normal 2-m
 - **Hold ollie to speed up** (`side.build` in `js/config.js`: 2 seconds to top speed), let go to jump. The speed stays until a bail, which puts it back to nothing. The stick, D-pad and arrows never change your speed: they are for tricks. With a controller or keys the stick does not spin you: use LT / RT (L2 / R2), the bumpers, or Q / E. On a touch screen, hold the stick left or right in the air to spin, like in the parks; a quick press only aims the trick.
 - A bail puts you back at the last checkpoint, standing still, with the score you had there.
 - B, A, R and K hang in order along each level. Each level keeps its own high score and three stars: no bails, the goal score, and B-A-R-K. Finishing one opens the next.
-- `js/levels.js` has the courses (short words such as `gap5` or `rl12,.65`, explained in the file) and colours, `js/scenery.js` everything you see, `js/journey.js` the map, camera and saving. Progress is kept under `bark-park-journey-v1`.
+- `js/levels.js` has the courses (short words such as `gap5` or `rl12,.65`, explained in the file) and colours (`ride` in a theme: other colours for the rails, ramps and boxes, so they stand out), `js/scenery.js` everything you see, `js/journey.js` the map, camera and saving. Progress is kept under `bark-park-journey-v1`.
 - Every level has at least 60 things to ride, and chains (`line=...` and `gr` in a `run`): rail to stairs to rail, box to rail, rails over holes to grind or jump, and ramp gaps with a rail across. A manual in between keeps one combo going.
 - `python tools/tests/run_journey.py URL [levels 1..4|rules|look]` rides every level with a test rider. Run it after any change to a course.
 
