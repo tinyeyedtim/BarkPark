@@ -130,4 +130,4 @@ The pause menu has a Zoom button that brings the camera closer to your dog. Phon
 Rebuild `lib/three.min.js`: install `three` 0.188.0, then `esbuild tools/three-entry.js --bundle --minify --format=esm --target=es2020 --outfile=lib/three.min.js`.
 
 ## Credits
-Dogs, park, art, music and sound were made for this project. [Three.js](https://threejs.org) (MIT). Fonts: Bowlby One and Sedgwick Ave Display (SIL Open Font License). Licenses sit next to the files.
+The dogs, parks, art and most sound effects were made for this project. The songs, the recorded dog sounds, the fonts and Three.js come from other people: names, sources and licenses are in `CREDITS.md`. When a song or sound is added or taken out, update that file too.
