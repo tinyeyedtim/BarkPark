@@ -19,7 +19,8 @@ import { Comic, Story, sceneList } from './comic.js';
 import { STORY, WHEN, SUMMARY } from './story.js';
 import { Wipes } from './wipes.js';
 import { Foes } from './foes.js';
-import { Gear, OPTIONS, PRIZES, tint, hatColor, gripName } from './gear.js';
+import { Gear, OPTIONS, PRIZES, tint, hatColor, gripName, deckColor } from './gear.js';
+import { BOARDS, shade } from './decks.js';
 import { input, pollInput, bindTouch, resetInput, rumble, usePad } from './input.js';
 
 const $ = id => document.getElementById(id), $$ = (q, r = document) => [...r.querySelectorAll(q)], params = new URLSearchParams(location.search), coarse = matchMedia('(pointer: coarse)').matches, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -221,12 +222,12 @@ let sunX = 0, sunY = 0; function sunTo(x, force) { const y = NOW && stage ? NOW.
 const sunHome = () => { sun.position.copy(SUN[0]); sun.target.position.copy(SUN[1]); sun.target.updateMatrixWorld(); sunX = sunY = 0; };
 
 /* ---------- style: a board and clothes for each dog ---------- */
-let gearTab = 'board', gearFrom = 'select', hop = 0; const HOP = 1.15;
-function drawGear() { const g = Gear.of(dogKey), d = DOGS[dogKey], dot = (k, v) => k === 'extra' || k === 'trail' ? '' : k === 'cape' ? (v === 'super' ? d.band || d.color : '') : k === 'hatc' && v === 'own' ? hatColor(g, d.color) : tint(v) || (v !== 'own' ? '' : k === 'wheels' ? d.color2 : k === 'band' && d.band || d.color); $('gearName').textContent = d.name + "'s style"; $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === gearTab)); const L = Object.entries(OPTIONS).filter(([, o]) => o[0] === gearTab), box = $('opts'); if (box.dataset.list !== gearTab) { box.dataset.list = gearTab; box.innerHTML = L.map(([k, o]) => `<button data-opt="${k}"><small>${o[1]}</small><i>←</i><b></b><i>→</i></button>`).join(''); }
-  for (const [k, o] of L) { const b = box.querySelector(`[data-opt=${k}]`), own2 = k === 'grip' && gripName(g), c = own2 ? own2[1] : dot(k, g[k]); b.querySelector('b').innerHTML = (c ? `<u style="background:${c}"></u>` : '') + (own2 ? own2[0] : o[2][g[k]]); b.disabled = k === 'hatc' && g.hat === 'none' || k === 'pat' && g.band === 'none'; } }
+let gearTab = 'board', gearFrom = 'select', hop = 0; const HOP = 1.9, smooth = t => t * t * (3 - 2 * t);
+function drawGear() { const g = Gear.of(dogKey), d = DOGS[dogKey], dot = (k, v) => k === 'deck' ? deckColor(g, d.color) : k === 'deckc' ? (BOARDS[g.deck] ? shade(g)[0] : '') : k === 'extra' || k === 'trail' ? '' : k === 'cape' ? (v === 'super' ? d.band || d.color : '') : k === 'hatc' && v === 'own' ? hatColor(g, d.color) : tint(v) || (v !== 'own' ? '' : k === 'wheels' ? d.color2 : k === 'band' && d.band || d.color); $('gearName').textContent = d.name + "'s style"; $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === gearTab)); const L = Object.entries(OPTIONS).filter(([, o]) => o[0] === gearTab), box = $('opts'); if (box.dataset.list !== gearTab) { box.dataset.list = gearTab; box.innerHTML = L.map(([k, o]) => `<button data-opt="${k}"><small>${o[1]}</small><i>←</i><b></b><i>→</i></button>`).join(''); }
+  for (const [k, o] of L) { const b = box.querySelector(`[data-opt=${k}]`), own2 = k === 'grip' && gripName(g), c = own2 ? own2[1] : dot(k, g[k]); b.querySelector('b').innerHTML = (c ? `<u style="background:${c}"></u>` : '') + (own2 ? own2[0] : k === 'deckc' && BOARDS[g.deck] ? shade(g)[2] : k === 'deckc' ? 'One color' : o[2][g[k]]); b.disabled = k === 'deckc' && !BOARDS[g.deck] || k === 'hatc' && g.hat === 'none' || k === 'pat' && g.band === 'none'; } }
 function restyle(g) { views[dogKey]?.dress(g); drawGear(); if (gearTab === 'board' && !hop) hop = HOP; Sound.ui(); }
 const styleStep = (k, d) => restyle(Gear.step(dogKey, k, d));
-function styleScene(dt) { hop = Math.max(0, hop - dt); const v = views[dogKey], P = SHOW[dogKey], t = 1 - hop / HOP, up = hop ? Math.sin(t * Math.PI) : 0, a = (gearTab === 'board' ? .95 : .62) + Math.sin(time * .5) * .3, F = V(Math.sin(a), 0, Math.cos(a)); v.update(dt, { ...idle, steer: Math.sin(time * .8) * .4, ...hop ? { mode: 'air', airT: 1, flip: { t, T: 1, roll: -1 } } : {} }, look2.copy(P).setY(P.y + up * .4), F, UP);
+function styleScene(dt) { hop = Math.max(0, hop - dt); const v = views[dogKey], P = SHOW[dogKey], t = 1 - hop / HOP, up = hop ? Math.sin(t * Math.PI) : 0, a = (gearTab === 'board' ? .95 : .62) + Math.sin(time * .5) * .3, F = V(Math.sin(a), 0, Math.cos(a)); v.update(dt, { ...idle, steer: Math.sin(time * .8) * .4, ...hop ? { mode: 'air', airT: 1, flip: { t: t < .28 ? .38 * smooth(t / .28) : t < .75 ? .38 : .38 + .62 * smooth((t - .75) / .25), T: 1, roll: -1 } } : {} }, look2.copy(P).setY(P.y + up * .4), F, UP);
   const s = v.d.scale / 1.62, y = gearTab === 'board' ? .68 : .74, D = (gearTab === 'board' ? 3.3 : 2.7) * s, R = innerWidth / innerHeight * D * .24; want.set(P.x + R, P.y + (gearTab === 'board' ? .95 : 1.05) * s, P.z + D); look.lerp(look2.set(P.x + R, P.y + y * s, P.z), 1 - Math.exp(-8 * dt)); cp.lerp(want, camReady ? 1 - Math.exp(-6 * dt) : 1); camReady = true; cam.position.copy(cp); cam.lookAt(look); if (cam.fov !== 42) { cam.fov = 42; cam.updateProjectionMatrix(); } fx.update(dt, time, idle, P, F, UP, 0, DOGS[dogKey], cam, 1); }
 const look2 = V();
 

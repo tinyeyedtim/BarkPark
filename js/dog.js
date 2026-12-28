@@ -2,8 +2,9 @@
 import * as T from '../lib/three.min.js';
 import { CFG, DOGS } from './config.js';
 import { Geo, C } from './park.js';
-import { toon, inkHull } from './art.js';
-import { Gear, DECK, tint, boardGeo, hatGeo, hatColor, extraGeo, capeGeo, spots, measure, Cloth } from './gear.js';
+import { toon, inkHull, canvas, tex } from './art.js';
+import { pictured, drawBoard, faceReady } from './decks.js';
+import { Gear, DECK, tint, boardGeo, skinGeo, hatGeo, hatColor, extraGeo, capeGeo, spots, measure, Cloth } from './gear.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), D = Math.PI / 180, clamp = T.MathUtils.clamp, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const ax = V(1, 0, 0), ay = V(0, 1, 0), az = V(0, 0, 1), t1 = V(), t2 = V(), t3 = V(), m4 = new T.Matrix4(), qi = new T.Quaternion(), eu = new T.Group().rotation.clone(), q1 = new T.Quaternion(), q2 = new T.Quaternion();
 // Trick poses. Body: bx, by move it, rx, ry, rz turn it (roll, turn, nose up). hip, chest, neck, head: bend (+ lifts). look: head turn. ears.
@@ -120,11 +121,11 @@ const SHARED = {
   tongue: () => { const G = new Geo(); lump(G, '#ff7a94', .035, 0, 0, .05, .011, .028); return [G]; },
   rope: () => { const G = new Geo(); for (let i = 0; i < 8; i++) lump(G, i % 2 ? '#e8344e' : '#fff6e6', (i + .5) / 8, 0, 0, .075, .02, .02); return [G]; }
 }, USES = { nap: ['zzz'], dig: ['dirt'], treasure: ['dirt', 'bone'], gravy: ['tongue'], helping: ['tongue'], window: ['tongue'], tugofwar: ['rope'] }, made = {};
-const BODY = { wings: 'spine_03', medal: 'neck_01', belt: 'spine_02' };   // extras that are not held in the mouth
+const BODY = { wings: 'spine_03', medal: 'neck_01', belt: 'spine_02', chain: 'neck_01' };   // extras that are not held in the mouth
 export const eye = { q: new T.Quaternion() };   // the way the camera looks, so the Zs can face it
 export class DogView {
   constructor(key, gltf) {
-    const d = this.d = DOGS[key]; this.root = new T.Group(); this.body = new T.Group(); this.board = new T.Group(); this.tilt = new T.Group(); this.around = new T.Group(); this.root.add(this.tilt); this.tilt.add(this.around); this.around.add(this.body, this.board); this.P = Object.fromEntries(PKEYS.map(k => [k, 0])); this.P.pf = this.P.pb = this.P.wag = 1; this.poseT = 0; this.poseId = ''; this.away = 0; this.root.scale.setScalar(d.scale); this.hulls = [];
+    const d = this.d = DOGS[key]; this.key = key; this.root = new T.Group(); this.body = new T.Group(); this.board = new T.Group(); this.tilt = new T.Group(); this.around = new T.Group(); this.root.add(this.tilt); this.tilt.add(this.around); this.around.add(this.body, this.board); this.P = Object.fromEntries(PKEYS.map(k => [k, 0])); this.P.pf = this.P.pb = this.P.wag = 1; this.poseT = 0; this.poseId = ''; this.away = 0; this.root.scale.setScalar(d.scale); this.hulls = [];
     const model = gltf.scene; this.body.add(model); model.updateMatrixWorld(true); let sk; model.traverse(o => { if (o.isSkinnedMesh) sk = o; }); const inv = new T.Matrix4().copy(model.matrixWorld).invert();
     sk.material = toon(new T.MeshLambertMaterial({ vertexColors: true }), { rim: key === 'judge' ? .16 : .2, soft: .1 }); if (key === 'jax') sk.material.color.setRGB(1.34, 1.1, .92); sk.frustumCulled = false; const g = sk.geometry; const hull = new T.SkinnedMesh(g, inkHull(.0055)); hull.bind(sk.skeleton, sk.bindMatrix); hull.frustumCulled = false; sk.parent.add(hull); hull.position.copy(sk.position); hull.quaternion.copy(sk.quaternion); hull.scale.copy(sk.scale); this.hulls.push(hull);
     this.b = {}; for (const b of sk.skeleton.bones) { const m = new T.Matrix4().multiplyMatrices(inv, b.matrixWorld), r = { bone: b, p: V(), q: new T.Quaternion(), P: V(), Q: new T.Quaternion(), lp: b.position.clone(), kids: [] }; m.decompose(r.p, r.q, t1); this.b[b.name] = r; }
@@ -136,7 +137,10 @@ export class DogView {
     const low = this.low = d.star ? 1 : clamp(this.b.pelvis.p.y / .33, .4, 1); this.mid = .27 * low; this.dip = low < .75 ? low * .6 : low;   // short legs: turn round a lower middle and crouch less
     this.s = { crouch: 0, tuck: 0, lean: 0, pitch: 0, yaw: 0, look: 0, push: 0, slide: 0, grab: 0, stand: 1 }; this.time = Math.random() * 9; this.pushT = 0; this.q = new T.Quaternion(); this.first = true; this.extra = {}; }
   // put on what was picked in the Style screen. Only what changed is made again
-  dress(g) { const d = this.d, was = this.worn || {}, diff = (...k) => k.some(q => g[q] !== was[q]); this.worn = { ...g }; if (diff('deck', 'art', 'grip', 'wheels')) this.deck.set(boardGeo(d, g)); if (diff('hat', 'hatc')) { this.hat.m.visible = g.hat !== 'none'; if (g.hat !== 'none') this.hat.set(hatGeo(g.hat, this.fit, hatColor(g, d.color))); } if (diff('extra') && g.extra && g.extra !== 'none') this.more.set(extraGeo(g.extra, this.spots)); if (diff('cape')) { this.cape.m.visible = g.cape === 'super'; if (g.cape === 'super') this.cape.set(capeGeo(this.spots, d.band || d.color)); } if (diff('band', 'pat')) this.cloth.wear(g.band, g.pat, d.band || d.color, d.band); }
+  // boards, wheels and grip tape with a drawn picture. The picture is made once for each dog, when it is first needed
+  paint(g) { const on = pictured(g), k = this.key; if (this.skin) this.skin.visible = on; if (!on) return; if (!this.skin) { const c = canvas(1024, 1024), map = tex(c); map.anisotropy = 4; this.skin = new T.Mesh(new T.BufferGeometry(), toon(new T.MeshLambertMaterial({ map }), { rim: .12, soft: .05 })); this.skin.x = c.getContext('2d'); this.skin.castShadow = false; this.deck.m.add(this.skin); } const s = this.skin, draw = () => { drawBoard(s.x, g, k); s.material.map.needsUpdate = true; }; s.geometry.dispose(); s.geometry = skinGeo(g); draw();
+    const again = () => { if (this.worn.deck === g.deck && this.worn.deckc === g.deckc && this.worn.grip === g.grip && this.worn.wheels === g.wheels) draw(); }; if (!document.fonts.check('40px Bowlby')) Promise.all(['40px Bowlby', '40px Sedgwick'].map(f => document.fonts.load(f))).then(again); if (g.deck === 'lost') faceReady(k).then(r => r && again()); }
+  dress(g) { const d = this.d, was = this.worn || {}, diff = (...k) => k.some(q => g[q] !== was[q]); this.worn = { ...g }; if (diff('deck', 'deckc', 'grip', 'wheels')) { this.deck.set(boardGeo(d, g)); this.paint(g); } if (diff('hat', 'hatc')) { this.hat.m.visible = g.hat !== 'none'; if (g.hat !== 'none') this.hat.set(hatGeo(g.hat, this.fit, hatColor(g, d.color))); } if (diff('extra') && g.extra && g.extra !== 'none') this.more.set(extraGeo(g.extra, this.spots)); if (diff('cape')) { this.cape.m.visible = g.cape === 'super'; if (g.cape === 'super') this.cape.set(capeGeo(this.spots, d.band || d.color)); } if (diff('band', 'pat')) this.cloth.wear(g.band, g.pat, d.band || d.color, d.band); }
   outline(on) { this.hulls.forEach(h => { h.visible = on; }); }
 
   // pose from the skater state; pos / f / up are already smoothed between physics steps

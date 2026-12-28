@@ -71,3 +71,5 @@ export const DOGS = {
   aussie: { name: 'Aussie', file: 'assets/breeds/aussie.glb', scale: 1.64, ...ride(4, 4, 3), bark: ['sled1', 1.18], color: '#4f9a9a', color2: '#ff8a2b', line: 'What goes around comes around', trick: { name: 'Boomerang', pose: 'boomerang' } },
   pomeranian: { name: 'Pomeranian', file: 'assets/breeds/pomeranian.glb', scale: 1.4, back: .1, ...ride(2, 5, 3), bark: ['sled1', 1.75], color: '#9259b5', color2: '#ff9ecb', line: 'Mostly fluff, all attitude', trick: { name: 'Big Fluff', pose: 'fluff' } }
 };
+// the colors for boards, hats and bandanas
+export const COLORS = { red: ['Red', '#e8344e'], orange: ['Orange', '#ff8a2b'], yellow: ['Yellow', '#ffd23e'], green: ['Green', '#3fae4f'], teal: ['Teal', '#27c4b6'], blue: ['Blue', '#2f7fe0'], purple: ['Purple', '#8a4fd0'], pink: ['Pink', '#ff6fb0'], white: ['White', '#fff6e6'], black: ['Black', '#2b2733'] };

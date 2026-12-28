@@ -1,7 +1,7 @@
 // The comic's drawn dogs, in the style of the graffiti in the parks: fat ink lines, big eyes, flat colour with dots of shade. Nothing here knows about the story.
 // Everything is drawn around a middle point, in parts of s (the size of the head). A pose says where the body, the paws, the head and the tail are.
 import { splat, bubble } from './art.js';
-import { COLORS } from './gear.js';
+import { COLORS } from './config.js';
 export const INK = '#1d1830', CREAM = '#fff6e6', NEON = '#7dff5a', ROYAL = '#7a35d9', GOLD = '#ffc928';
 const TAU = Math.PI * 2, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 

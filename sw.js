@@ -74,6 +74,7 @@ const FILES = [
   'js/wipes.js',
   'js/config.js',
   'js/contest.js',
+  'js/decks.js',
   'js/dog.js',
   'js/duo.js',
   'js/foes.js',
