@@ -112,6 +112,9 @@ Grinding the top edge of a ramp or bowl: tip toward the ramp and you drop back i
 
 Phones can switch between Buttons and Minimal, and change button size and see-through, in Settings. Controller pictures can be set to Xbox or PlayStation there too.
 
+## Xbox browser and errors
+The browser on an Xbox has little memory, so it gets a light mode: smaller pictures and shadows, no building ahead, nothing kept for offline play (`LITE`, set at the top of `index.html`; add `?lite` to the address to see it on a computer). Errors show in red at the top of the page on every device, only when there is one. If the Xbox browser itself gives up, the next visit shows the last step it reached. Check with `python tools/tests/run_xbox.py`.
+
 ## Changing how it feels
 Speed, gravity, pop, spin, balance, scoring and camera are all in `js/config.js`. Change a number, save, refresh. Every trick name, and the points for flips, is in `js/tricks.js`: `FLIPS2`, `GRABS2` and `GRINDS2` are the doubles, `TWICE` the double directions. How each one looks is a pose in `POSES` in `js/dog.js`; bones, dirt, Zs, the tongue and the tug rope are in `SHARED` there.
 

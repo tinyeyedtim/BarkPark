@@ -2,6 +2,40 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// Errors are written on the page in red, only when there is one. Plain old JavaScript on purpose, so it also runs in old browsers.
+// LITE: the browser on an Xbox has little memory, so it gets lighter graphics (also with ?lite in the address). Nothing else looks at it.
+(function () {
+  var box, count = 0, KEY = 'bark-park-boot-v1', timer;
+  window.LITE = /\bXbox\b/i.test(navigator.userAgent) || /[?&]lite\b/.test(location.search);
+  function note(text) {
+    if (++count > 6) return;
+    if (!box) { box = document.createElement('div'); box.id = 'oops'; box.style.cssText = 'position:fixed;left:0;top:0;right:0;z-index:99;padding:12px 16px;background:#fff;color:#c00000;font:16px/1.4 monospace;white-space:pre-wrap;word-break:break-word;pointer-events:none'; }
+    box.appendChild(document.createTextNode(text + '\n')); (document.body || document.documentElement).appendChild(box);
+  }
+  function words(e) { return e && e.stack ? (String(e.stack).indexOf(String(e.message)) < 0 ? e.message + '\n' : '') + String(e.stack).split('\n').slice(0, 4).join('\n') : String(e && e.message || e); }
+  window.NOTE = function (e) { note('Error: ' + words(e)); };
+  window.onerror = function (msg, file, line, col, e) {
+    if (/ResizeObserver loop/.test(msg) || /^[a-z-]*extension:/.test(file || '') || msg === 'Script error.' && !file) return;   // harmless, or from a browser add-on
+    note('Error: ' + msg + '\n' + (file || '') + ':' + line + ':' + col + (e && e.stack ? '\n' + words(e) : ''));
+  };
+  window.addEventListener('unhandledrejection', function (e) { if (!/extension:\/\//.test(String(e.reason && e.reason.stack))) note('Error: ' + words(e.reason)); });
+  window.addEventListener('error', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) note('Could not load: ' + (t.src || t.href)); }, true);
+  // Xbox only: when the browser itself gives up nothing can be written any more, so the last step is kept and shown on the next visit
+  window.STEP = function () {};
+  if (!window.LITE || window.top !== window) return;
+  var forget = function () { try { localStorage.removeItem(KEY); } catch (e) { /* no saving here */ } }, was = null;
+  try { was = localStorage.getItem(KEY); } catch (e) { /* no saving here */ }
+  forget(); window.addEventListener('pagehide', forget);
+  if (was) {
+    window.stop(); if (!document.body) document.documentElement.appendChild(document.createElement('body')); document.body.style.background = '#1d1830';
+    note('The browser stopped the game last time.\nLast step: ' + was + '\nScreen: ' + innerWidth + ' x ' + innerHeight + ' x ' + window.devicePixelRatio + '\n' + navigator.userAgent + '\n\nTake a photo of this. The game starts again in 15 seconds.');
+    setTimeout(function () { location.reload(); }, 15000); return;
+  }
+  window.STEP = function (name) { try { localStorage.setItem(KEY, name); } catch (e) { /* no saving here */ } clearTimeout(timer); timer = setTimeout(forget, 60000); };
+  window.STEP('1 opening the page');
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1d1830"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Jax and Judge hit the skatepark. A quick arcade skateboarding game for computer and phone.">
@@ -53,6 +87,7 @@
 <div id="rotate"><div><i></i><p>Turn your phone sideways</p></div></div>
 <div id="load"><p>Shaking the spray cans…</p></div>
 <script type="module" src="js/main.js"></script>
-<script>if('serviceWorker' in navigator&&(!/^(localhost|127\.)/.test(location.hostname)||/[?&]sw\b/.test(location.search)))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script nomodule>NOTE('This browser is too old for the game.')</script>
+<script>if('serviceWorker' in navigator&&!window.LITE&&(!/^(localhost|127\.)/.test(location.hostname)||/[?&]sw\b/.test(location.search)))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
